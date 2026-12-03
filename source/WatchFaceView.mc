@@ -25,7 +25,7 @@ class WatchFaceView extends WatchUi.WatchFace {
     private var _heartIcon as BitmapResource;
     private var _stepsIcon as BitmapResource;
     private var _calendarIcon as BitmapResource;
-    private var _bluetoothIcon as BitmapResource;
+    private var _bluetoothOffIcon as BitmapResource;
     private var _dndIcon as BitmapResource;
     // Battery level icons from empty to full, then charging and alert.
     private var _batteryIcons as Array<BitmapResource>;
@@ -37,7 +37,7 @@ class WatchFaceView extends WatchUi.WatchFace {
         _heartIcon = WatchUi.loadResource(Rez.Drawables.HeartIcon) as BitmapResource;
         _stepsIcon = WatchUi.loadResource(Rez.Drawables.StepsIcon) as BitmapResource;
         _calendarIcon = WatchUi.loadResource(Rez.Drawables.CalendarIcon) as BitmapResource;
-        _bluetoothIcon = WatchUi.loadResource(Rez.Drawables.BluetoothIcon) as BitmapResource;
+        _bluetoothOffIcon = WatchUi.loadResource(Rez.Drawables.BluetoothOffIcon) as BitmapResource;
         _dndIcon = WatchUi.loadResource(Rez.Drawables.DndIcon) as BitmapResource;
         // As many levels as the icon set has (Lucide 4, Tabler/Phosphor 5, Material 8).
         var batteryIds = IconSet.batteryIcons();
@@ -58,7 +58,8 @@ class WatchFaceView extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
-        // Time, following the watch's 12/24-hour setting.
+        // Time, following the watch's 12/24-hour setting: hours and minutes
+        // separated by a gap and told apart by color (hours bright, minutes grey).
         var clock = System.getClockTime();
         var hour = clock.hour;
         if (!settings.is24Hour) {
@@ -67,29 +68,38 @@ class WatchFaceView extends WatchUi.WatchFace {
                 hour = 12;
             }
         }
-        var time = hour.format(settings.is24Hour ? "%02d" : "%d") + ":" + clock.min.format("%02d");
-
+        var hours = hour.format(settings.is24Hour ? "%02d" : "%d");
+        var minutes = clock.min.format("%02d");
+        var font = Graphics.FONT_NUMBER_THAI_HOT;
+        // A gap rather than a space: the number fonts need not have a space glyph.
+        var gap = w * 4 / 100;
+        var hoursWidth = dc.getTextWidthInPixels(hours, font);
+        var left = cx - (hoursWidth + gap + dc.getTextWidthInPixels(minutes, font)) / 2;
+        var justify = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(_lowPower ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, h / 2, Graphics.FONT_NUMBER_THAI_HOT, time,
-                    Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(left, h / 2, font, hours, justify);
+        dc.setColor(_lowPower ? Graphics.COLOR_DK_GRAY : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(left + hoursWidth + gap, h / 2, font, minutes, justify);
         if (_lowPower) {
             return;
         }
 
-        // Status icons at the top: phone connected, do not disturb.
+        // Status icons at the top: phone not connected, do not disturb.
         var status = [] as Array<BitmapResource>;
-        if (settings.phoneConnected) {
-            status.add(_bluetoothIcon);
+        if (!settings.phoneConnected) {
+            status.add(_bluetoothOffIcon);
         }
         if (settings.doNotDisturb) {
             status.add(_dndIcon);
         }
         drawIconRow(dc, status, cx, h * 9 / 100);
 
-        // Date; FORMAT_MEDIUM gives weekday and month names in the watch's language.
+        // Date as "dd D": two-letter weekday and day of the month.
+        // FORMAT_MEDIUM gives the weekday name in the watch's language.
         var info = Gregorian.info(Time.now(), Time.FORMAT_MEDIUM);
-        var date = Lang.format("$1$, $2$ $3$", [info.day_of_week, info.day, info.month]);
-        drawIconText(dc, _calendarIcon, date, Graphics.FONT_MEDIUM, Graphics.COLOR_ORANGE, cx, h * 24 / 100);
+        var weekday = info.day_of_week as String;
+        var date = weekday.substring(0, 2) + " " + (info.day as Number).format("%d");
+        drawIconText(dc, _calendarIcon, date, Graphics.FONT_MEDIUM, Graphics.COLOR_LT_GRAY, cx, h * 24 / 100);
 
         // Heart rate and steps below the time, battery at the bottom.
         var hr = heartRate();

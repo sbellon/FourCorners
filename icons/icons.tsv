@@ -14,6 +14,7 @@ Battery#Icon	battery,battery-1,battery-2,battery-3,battery-4	battery,battery-low
 BatteryChargingIcon	battery-charging	battery-charging	battery-charging	battery_android_bolt
 BatteryAlertIcon	battery-exclamation	battery-warning	battery-warning	battery_android_alert
 BluetoothIcon	bluetooth	bluetooth	bluetooth	bluetooth
+BluetoothOffIcon	bluetooth-off	bluetooth-off	bluetooth-slash	bluetooth_disabled
 GpsIcon	current-location	locate-fixed	gps-fix	my_location
 DndIcon	bell-off	bell-off	bell-slash	notifications_off
 SleepIcon	moon	moon	moon	bedtime

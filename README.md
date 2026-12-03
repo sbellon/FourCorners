@@ -30,7 +30,7 @@ API reference: https://developer.garmin.com/connect-iq/api-docs/
 ## Icons
 
 The icons come from one of four open-source sets, chosen at build time with
-`ICONS=tabler|lucide|phosphor|material` (default: tabler):
+`ICONS=material|tabler|lucide|phosphor` (default: material):
 
 - [Tabler Icons](https://tabler.io/icons) (MIT)
 - [Lucide](https://lucide.dev) (ISC)

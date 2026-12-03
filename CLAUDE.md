@@ -26,7 +26,7 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 ./wf build           # bin/venu3-watchface.prg
 ./wf sim | load | clean
 ./wf run fr965       # other device; must be installed via the SDK manager
-ICONS=lucide ./wf    # icon set: tabler (default), lucide, phosphor, material
+ICONS=lucide ./wf    # icon set: material (default), tabler, lucide, phosphor
 ```
 
 There are no tests. "Works" means: `./wf build` prints `BUILD SUCCESSFUL`
@@ -115,7 +115,8 @@ offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
   face picks the nearest level (`round(charge × (n − 1) / 100)`); below 10 %
   the alert icon, while charging the charging icon. Verified for all four sets.
 - Steps use footprints in all sets (Tabler: `footsteps`).
-- `GpsIcon` and `SleepIcon` are available but not used yet.
+- `BluetoothOffIcon` shows while the phone is not connected. `GpsIcon`,
+  `SleepIcon` and `BluetoothIcon` are available but not used (yet).
 - To look at icons, render them off-screen, e.g.
   `inkscape icon.svg --export-type=png --export-width=48 --export-background=black
   --export-background-opacity=1 --export-filename=out.png` (no `rsvg-convert` here).

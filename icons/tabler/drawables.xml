@@ -10,6 +10,7 @@
     <bitmap id="BatteryChargingIcon" filename="BatteryChargingIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
     <bitmap id="BatteryAlertIcon" filename="BatteryAlertIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
     <bitmap id="BluetoothIcon" filename="BluetoothIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
+    <bitmap id="BluetoothOffIcon" filename="BluetoothOffIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
     <bitmap id="GpsIcon" filename="GpsIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
     <bitmap id="DndIcon" filename="DndIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
     <bitmap id="SleepIcon" filename="SleepIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
