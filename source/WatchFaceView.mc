@@ -76,7 +76,7 @@ class WatchFaceView extends WatchUi.WatchFace {
         }
         if (Settings.isEnabled("ShowSteps")) {
             addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Complications.COMPLICATION_TYPE_STEPS),
-                      TOP_LEFT);
+                      BOTTOM_RIGHT);
         }
         if (Settings.isEnabled("ShowBattery")) {
             // As many levels as the icon set has (Lucide 4, Tabler/Phosphor 5, Material 8).
@@ -87,7 +87,7 @@ class WatchFaceView extends WatchUi.WatchFace {
             }
             addWidget(new BatteryWidget(batteryIcons, loadIcon(Rez.Drawables.BatteryChargingIcon),
                                         loadIcon(Rez.Drawables.BatteryAlertIcon)),
-                      BOTTOM_RIGHT);
+                      TOP_LEFT);
         }
     }
 
@@ -164,7 +164,7 @@ class WatchFaceView extends WatchUi.WatchFace {
         var firstDigit = hour >= 10 || settings.is24Hour ? hour / 10 : hour;
         var inkLeft = left + lineHeight * DIGIT_LEFT[firstDigit] / LINE_UNITS;
         var inkRight = minutesRight - lineHeight * DIGIT_RIGHT[clock.min % 10] / LINE_UNITS;
-        var rowGap = h * 4 / 100;
+        var rowGap = h * 10 / 100;
         for (var i = 0; i < _widgets.size(); i++) {
             var widget = _widgets[i];
             var corner = _corners[i];

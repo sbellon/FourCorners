@@ -41,10 +41,20 @@ without warnings, and `./wf load` shows no runtime error. `monkeydo` (used by
 `load`) never exits on its own: it stays attached and prints `System.println`
 output and runtime errors. In scripts, run it with `timeout` and redirect to a
 file (a pipe loses the output when `timeout` kills it); exit code 124 and no
-`Error:` lines means the face is running. The output is not reliable: some
-runs print nothing although the face runs and draws (seen after using
-*Trigger App Settings*), so missing output proves nothing; ask the user to
-look.
+`Error:` lines means the face is running, but only if the simulator is
+healthy:
+
+- Killing `monkeydo` can leave the `shell` it started connected to the
+  simulator as an orphan (parent 1); find them with
+  `ps -eo pid,ppid,args | grep 'bin/shell --transport'` and end them.
+- After many loads killed this way, the simulator once got stuck: it logged
+  `Signature check failed on file: VENU3-WATCHFACE` (although every build
+  used the same key), then showed no face and ignored further loads, also
+  the user's `./wf`, without any error in `monkeydo`'s output. Restarting the
+  simulator fixed it. Its log is
+  `/tmp/com.garmin.connectiq/GARMIN/APPS/LOGS/CIQ_LOG.YML`.
+- So no output from a load proves nothing: check that log and ask the user
+  to look; if the face is missing, have the simulator restarted.
 
 ## Toolchain facts
 
