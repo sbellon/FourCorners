@@ -50,23 +50,25 @@ class Widget {
             && y >= b[1] - TOUCH_MARGIN && y <= b[3] + TOUCH_MARGIN;
     }
 
-    // Draws icon and text side by side, vertically centered on y: starting at x,
-    // or with alignRight ending at x. Without colorIcons the icon stays white.
-    function draw(dc as Dc, x as Number, y as Number, alignRight as Boolean, font as FontDefinition,
+    // Draws icon and text side by side, vertically centered on y (the text on
+    // its digits' ink): starting at x, or with alignRight ending at x. font is
+    // the Text font (FontMetrics.TEXT_*). Without colorIcons the icon stays white.
+    function draw(dc as Dc, x as Number, y as Number, alignRight as Boolean, font as FontResource,
                   color as ColorType, colorIcons as Boolean) as Void {
         var icon = icon();
         var text = text();
         var iconWidth = icon.getWidth();
         var width = iconWidth + ICON_GAP + dc.getTextWidthInPixels(text, font);
         var left = alignRight ? x - width : x;
-        var halfHeight = (icon.getHeight() > dc.getFontHeight(font) ? icon.getHeight() : dc.getFontHeight(font)) / 2;
+        var inkHeight = FontMetrics.TEXT_INK_BOTTOM - FontMetrics.TEXT_INK_TOP;
+        var halfHeight = (icon.getHeight() > inkHeight ? icon.getHeight() : inkHeight) / 2;
         _bounds = [left, y - halfHeight, left + width, y + halfHeight];
         var iconColor = colorIcons ? iconColor() : null;
         dc.drawBitmap2(left, y - icon.getHeight() / 2, icon,
                        iconColor != null ? {:tintColor => iconColor} : null);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left + iconWidth + ICON_GAP, y, font, text,
-                    Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        dc.drawText(left + iconWidth + ICON_GAP, y - (FontMetrics.TEXT_INK_TOP + FontMetrics.TEXT_INK_BOTTOM) / 2,
+                    font, text, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }
 

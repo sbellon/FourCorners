@@ -1,0 +1,172 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow"]
+# ///
+"""Render the face's text from Titillium Web as Connect IQ bitmap fonts.
+
+Downloads Titillium Web Regular and Bold (pinned commit of the Google Fonts
+repository) and writes to resources/fonts/:
+
+- TimeBold / TimeRegular: the time's digits 0-9 (hours bold, minutes
+  regular), --time-height pixels high.
+- Text: Regular with ASCII and the Latin-1 letters (weekday names in Western
+  languages), --text-height pixels digit height, for the widgets.
+- for each a .fnt (BMFont text format) and its PNG page, antialiased, as an
+  8-bit grayscale page (the face colors them with dc.setColor). Watches can't
+  load TTF files; the resource compiler only takes bitmap fonts, rendered at
+  one fixed size.
+- fonts.xml (the font resources) and OFL.txt (the fonts' licence).
+
+and source/FontMetrics.mc: where the digits' ink lies within the text box, in
+pixels, so the face can center text on its ink and align widgets on it.
+
+Usage: tools/fetch-font [--time-height PIXELS] [--text-height PIXELS]
+"""
+
+import argparse
+import io
+import urllib.request
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+FONTS = ('https://cdn.jsdelivr.net/gh/google/fonts@9e135c84ab86370cbb9f06fe4c583b6df979798a'
+         '/ofl/titilliumweb/')
+WEIGHTS = {'Bold': 'TitilliumWeb-Bold.ttf', 'Regular': 'TitilliumWeb-Regular.ttf'}
+DIGITS = '0123456789'
+# ASCII and the Latin-1 letters (À-ÿ); Titillium has no Cyrillic, Greek etc.
+TEXT_CHARS = ''.join(map(chr, range(32, 127))) + ''.join(map(chr, range(192, 256)))
+SPACING = 2       # px between glyphs on the PNG page
+PAGE_WIDTH = 512  # px; glyphs wrap into rows
+
+
+def fetch(url):
+    with urllib.request.urlopen(url, timeout=30) as response:
+        return response.read()
+
+
+def ink(font, text):
+    """Ink bounding box of text relative to its origin on the baseline, measured
+    on the rendered pixels (getbbox gives the advance box horizontally), or None
+    for blank text (space)."""
+    ascent, descent = font.getmetrics()
+    pad = font.size
+    image = Image.new('L', (round(font.getlength(text)) + 2 * pad, ascent + descent + 2 * pad), 0)
+    ImageDraw.Draw(image).text((pad, pad + ascent), text, font=font, fill=255, anchor='ls')
+    box = image.getbbox()
+    if box is None:
+        return None
+    left, top, right, bottom = box
+    return left - pad, top - pad - ascent, right - pad, bottom - pad - ascent
+
+
+def font_size(ttf, digit_height):
+    """Font size at which the digits' ink is digit_height pixels high."""
+    _, top, _, bottom = ink(ImageFont.truetype(io.BytesIO(ttf), 200), DIGITS)
+    return round(200 * digit_height / (bottom - top))
+
+
+def render(ttf, size, name, chars, out):
+    """Writes <name>.fnt and <name>_0.png; returns the digits' ink metrics:
+    digit -> (blank columns left, blank columns right, ink top, ink bottom),
+    the rows counted from the top of the text box."""
+    font = ImageFont.truetype(io.BytesIO(ttf), size)
+    ascent, descent = font.getmetrics()
+    glyphs = []
+    for char in chars:
+        box = ink(font, char)
+        left, top, right, bottom = box if box else (0, 0, 0, 0)
+        image = Image.new('L', (right - left, bottom - top), 0)
+        if box:
+            ImageDraw.Draw(image).text((-left, -top), char, font=font, fill=255, anchor='ls')
+        glyphs.append((char, image, left, ascent + top, round(font.getlength(char))))
+
+    # Shelf packing: rows of glyphs, PAGE_WIDTH wide.
+    positions, x, y, row_height = [], 0, 0, 0
+    for _, image, *_ in glyphs:
+        if x + image.width > PAGE_WIDTH:
+            x, y, row_height = 0, y + row_height + SPACING, 0
+        positions.append((x, y))
+        x += image.width + SPACING
+        row_height = max(row_height, image.height)
+    width = max(px + g[1].width for (px, _), g in zip(positions, glyphs))
+    # 8-bit grayscale page, glyph coverage as the only channel, declared as
+    # alpha in the .fnt: the format of the SDK's sample fonts. (An RGBA page
+    # compiles too, but loses the antialiasing.)
+    page = Image.new('L', (width, y + row_height), 0)
+    lines, metrics = [], {}
+    for (char, image, xoffset, yoffset, xadvance), (px, py) in zip(glyphs, positions):
+        page.paste(image, (px, py))
+        lines.append(f'char id={ord(char)} x={px} y={py} width={image.width} height={image.height} '
+                     f'xoffset={xoffset} yoffset={yoffset} xadvance={xadvance} page=0 chnl=15')
+        if char in DIGITS:
+            metrics[char] = (xoffset, xadvance - xoffset - image.width, yoffset, yoffset + image.height)
+    page.save(out / f'{name}_0.png')
+    (out / f'{name}.fnt').write_text('\n'.join([
+        f'info face="{name}" size={size} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 '
+        f'aa=1 padding=0,0,0,0 spacing={SPACING},{SPACING}',
+        f'common lineHeight={ascent + descent} base={ascent} scaleW={page.width} scaleH={page.height} '
+        f'pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0',
+        f'page id=0 file="{name}_0.png"',
+        f'chars count={len(lines)}',
+        *lines, '']))
+    return metrics
+
+
+def metrics_source(time, text):
+    """Monkey C module with the digits' ink positions."""
+    def span(*fonts):
+        return (min(m[2] for f in fonts for m in f.values()), max(m[3] for f in fonts for m in f.values()))
+
+    time_top, time_bottom = span(*time.values())
+    text_top, text_bottom = span(text)
+    lines = ['// Generated by tools/fetch-font; do not edit.',
+             '// Where the digits of the fonts in resources/fonts/ are inked within their',
+             '// text box, in pixels: rows from the box top, and the blank columns left',
+             '// and right of digit d at index d.',
+             'import Toybox.Lang;', '', 'module FontMetrics {',
+             '    // TimeBold and TimeRegular (same size).',
+             f'    const TIME_INK_TOP = {time_top};', f'    const TIME_INK_BOTTOM = {time_bottom};']
+    for weight, digits in time.items():
+        for side, index in (('LEFT', 0), ('RIGHT', 1)):
+            values = ', '.join(str(digits[d][index]) for d in DIGITS)
+            lines.append(f'    const TIME_{weight.upper()}_{side} = [{values}] as Array<Number>;')
+    lines += ['', '    // Text (the digits; capitals reach about as high).',
+              f'    const TEXT_INK_TOP = {text_top};', f'    const TEXT_INK_BOTTOM = {text_bottom};']
+    return '\n'.join(lines + ['}', ''])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--time-height', type=int, default=115,
+                        help='ink height of the time digits in pixels (default: %(default)s)')
+    parser.add_argument('--text-height', type=int, default=30,
+                        help='ink height of the widget text digits in pixels (default: %(default)s)')
+    args = parser.parse_args()
+
+    root = Path(__file__).resolve().parent.parent
+    out = root / 'resources' / 'fonts'
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob('*'):
+        old.unlink()
+    ttfs = {weight: fetch(FONTS + file) for weight, file in WEIGHTS.items()}
+    # One size for both weights of the time, so their digits line up.
+    time_size = font_size(ttfs['Regular'], args.time_height)
+    time = {weight: render(ttf, time_size, f'Time{weight}', DIGITS, out) for weight, ttf in ttfs.items()}
+    text_size = font_size(ttfs['Regular'], args.text_height)
+    text = render(ttfs['Regular'], text_size, 'Text', TEXT_CHARS, out)
+    (out / 'fonts.xml').write_text(
+        '<resources>\n    <fonts>\n'
+        + ''.join(f'        <font id="Time{w}" filename="Time{w}.fnt" filter="{DIGITS}" antialias="true"/>\n'
+                  for w in WEIGHTS)
+        + '        <font id="Text" filename="Text.fnt" antialias="true"/>\n'
+        + '    </fonts>\n</resources>\n')
+    (out / 'OFL.txt').write_bytes(fetch(FONTS + 'OFL.txt'))
+    (root / 'source' / 'FontMetrics.mc').write_text(metrics_source(time, text))
+    print(f'Titillium Web: time size {time_size} ({args.time_height} px digits), '
+          f'text size {text_size} ({args.text_height} px digits)')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,7 @@
+<resources>
+    <fonts>
+        <font id="TimeBold" filename="TimeBold.fnt" filter="0123456789" antialias="true"/>
+        <font id="TimeRegular" filename="TimeRegular.fnt" filter="0123456789" antialias="true"/>
+        <font id="Text" filename="Text.fnt" antialias="true"/>
+    </fonts>
+</resources>

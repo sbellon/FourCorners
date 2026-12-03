@@ -4,7 +4,8 @@ A minimal digital Connect IQ watch face for the Garmin Venu 3 (454×454 AMOLED):
 time (following the watch's 12/24-hour setting), date (in the watch's language),
 heart rate, steps, battery and status icons (phone not connected, do not
 disturb). Date, heart rate, steps and battery can each be switched off in the
-face's settings menu on the watch, and so can the icons' colors. A long press
+face's settings menu on the watch, and so can the icons' colors and the bold
+hours. A long press
 on a widget opens the watch's own screen for it. In low-power (always-on) mode it shows only a
 dimmed time.
 
@@ -30,6 +31,15 @@ The simulator's *Settings* and *Simulation* menus let you change the language,
 The code is in `source/`: `WatchFaceView.mc` draws the face (`onUpdate()`),
 `Widget.mc` the values with their icons, `Settings.mc` has the settings menu.
 API reference: https://developer.garmin.com/connect-iq/api-docs/
+
+## Font
+
+All text is set in [Titillium Web](https://fonts.google.com/specimen/Titillium+Web)
+(SIL Open Font License, `resources/fonts/OFL.txt`): the hours bold, the
+minutes and the widgets regular. Watches only take bitmap fonts, so
+`tools/fetch-font` downloads the font and renders the needed characters into
+`resources/fonts/`; it needs [uv](https://docs.astral.sh/uv/). The widgets'
+font covers Western European languages only (ASCII and Latin-1 letters).
 
 ## Icons
 

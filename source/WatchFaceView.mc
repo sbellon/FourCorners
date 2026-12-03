@@ -18,19 +18,6 @@ import Toybox.WatchUi;
 class WatchFaceView extends WatchUi.WatchFace {
     private const ICON_GAP = 8;
 
-    private const TIME_FONT = Graphics.FONT_NUMBER_THAI_HOT;
-    private const WIDGET_FONT = Graphics.FONT_SMALL;
-
-    // Where the digits of TIME_FONT (Yantramanav Regular on the Venu 3) are
-    // inked within their text box, in font units, from the font file: a line is
-    // LINE_UNITS high, the digits span DIGIT_TOP to DIGIT_BOTTOM from its top,
-    // and digit d leaves DIGIT_LEFT[d] / DIGIT_RIGHT[d] blank at its sides. The
-    // time is centered and the widgets aligned on the ink, not on the box.
-    private const LINE_UNITS = 2656;
-    private const DIGIT_TOP = 595;
-    private const DIGIT_BOTTOM = 1944;
-    private const DIGIT_LEFT = [102, 167, 87, 90, 50, 141, 118, 69, 92, 74] as Array<Number>;
-    private const DIGIT_RIGHT = [103, 425, 82, 121, 43, 98, 67, 82, 93, 116] as Array<Number>;
 
     // Widget corners around the time: left ones start where the hours start,
     // right ones end where the minutes end; one row above, one below the time.
@@ -51,37 +38,30 @@ class WatchFaceView extends WatchUi.WatchFace {
     private var _corners as Array<Corner> = [] as Array<Corner>;
     private var _colorIcons as Boolean = true;
 
-    // The time is drawn TIME_SCALE % as large as TIME_FONT, in the same
-    // typeface as a scalable font, around the same center. The widgets keep the
-    // layout of TIME_FONT, so the time sticks out a little beyond them. Falls
-    // back to TIME_FONT if the scalable font isn't available.
+    // Titillium Web, rendered as bitmap fonts by tools/fetch-font (with their
+    // ink positions in FontMetrics): the time's hours in Bold (or Regular, see
+    // the BoldHours setting), its minutes in Regular (digits only; the time is
+    // centered on its ink), and the widgets' text in Regular.
+    private var _hoursFont as FontResource;
+    private var _minutesFont as FontResource;
+    private var _textFont as FontResource;
+    private var _boldHours as Boolean = true;
+
+    // The widgets are laid out as if the time were TIME_SCALE % smaller (scaled
+    // towards the screen center), so the time sticks out a little beyond them.
     private const TIME_SCALE = 115;
-    private const TIME_FACE = "YantramanavRegular";
-    private var _timeFont as FontType = TIME_FONT;
-
-    // Gap between hours and minutes, in % of the screen width (at TIME_FONT
-    // size; scaled with the time). A gap rather than a space: the number fonts
-    // need not have a space glyph.
-    private const TIME_GAP = 6;
+    // Gap between hours and minutes, in % of the screen width. A gap rather
+    // than a space: the time fonts have digits only.
+    private const TIME_GAP = 7;
     // Gap between the widget rows and the digits, in % of the screen height
-    // (measured at TIME_FONT size, so the drawn time comes a bit closer).
+    // (measured at the smaller layout size, so the drawn time comes closer).
     private const ROW_GAP = 12;
-
-    // Picks the scalable font's size by measuring: its size unit needn't be
-    // the line height that TIME_FONT is measured in.
-    function onLayout(dc as Dc) as Void {
-        var probe = Graphics.getVectorFont({:face => TIME_FACE, :size => 100});
-        if (probe != null) {
-            var size = 100 * dc.getFontHeight(TIME_FONT) * TIME_SCALE / (100 * dc.getFontHeight(probe));
-            var font = Graphics.getVectorFont({:face => TIME_FACE, :size => size});
-            if (font != null) {
-                _timeFont = font;
-            }
-        }
-    }
 
     function initialize() {
         WatchFace.initialize();
+        _minutesFont = WatchUi.loadResource(Rez.Fonts.TimeRegular) as FontResource;
+        _hoursFont = _minutesFont;
+        _textFont = WatchUi.loadResource(Rez.Fonts.Text) as FontResource;
         _bluetoothOffIcon = loadIcon(Rez.Drawables.BluetoothOffIcon);
         _dndIcon = loadIcon(Rez.Drawables.DndIcon);
 
@@ -97,6 +77,9 @@ class WatchFaceView extends WatchUi.WatchFace {
         _widgets = [] as Array<Widget>;
         _corners = [] as Array<Corner>;
         _colorIcons = Settings.isEnabled("ColorIcons");
+        // The bold font is only loaded when used.
+        _boldHours = Settings.isEnabled("BoldHours");
+        _hoursFont = _boldHours ? WatchUi.loadResource(Rez.Fonts.TimeBold) as FontResource : _minutesFont;
         if (Settings.isEnabled("ShowDate")) {
             addWidget(new DateWidget(loadIcon(Rez.Drawables.CalendarIcon), Graphics.COLOR_BLUE), TOP_RIGHT);
         }
@@ -179,24 +162,18 @@ class WatchFaceView extends WatchUi.WatchFace {
         var hours = hour.format(settings.is24Hour ? "%02d" : "%d");
         var minutes = clock.min.format("%02d");
         var gap = w * TIME_GAP / 100;
-        var hoursWidth = dc.getTextWidthInPixels(hours, TIME_FONT);
-        var timeWidth = hoursWidth + gap + dc.getTextWidthInPixels(minutes, TIME_FONT);
-        var left = cx - timeWidth / 2;
-        var minutesRight = left + timeWidth;
-        // Box top such that the digits' ink is vertically centered.
-        var lineHeight = dc.getFontHeight(TIME_FONT);
-        var top = h / 2 - lineHeight * (DIGIT_TOP + DIGIT_BOTTOM) / (2 * LINE_UNITS);
-
-        // The same, scaled up, for drawing (see TIME_SCALE).
-        var drawnHeight = dc.getFontHeight(_timeFont);
-        var drawnGap = gap * drawnHeight / lineHeight;
-        var drawnHoursWidth = dc.getTextWidthInPixels(hours, _timeFont);
-        var drawnLeft = cx - (drawnHoursWidth + drawnGap + dc.getTextWidthInPixels(minutes, _timeFont)) / 2;
-        var drawnTop = h / 2 - drawnHeight * (DIGIT_TOP + DIGIT_BOTTOM) / (2 * LINE_UNITS);
+        var firstDigit = hour >= 10 || settings.is24Hour ? hour / 10 : hour;
+        var hoursWidth = dc.getTextWidthInPixels(hours, _hoursFont);
+        // The ink's extent, from the left of the hours' text box.
+        var inkFrom = (_boldHours ? FontMetrics.TIME_BOLD_LEFT : FontMetrics.TIME_REGULAR_LEFT)[firstDigit];
+        var inkTo = hoursWidth + gap + dc.getTextWidthInPixels(minutes, _minutesFont)
+            - FontMetrics.TIME_REGULAR_RIGHT[clock.min % 10];
+        var left = cx - (inkFrom + inkTo) / 2;
+        var top = h / 2 - (FontMetrics.TIME_INK_TOP + FontMetrics.TIME_INK_BOTTOM) / 2;
         dc.setColor(_lowPower ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(drawnLeft, drawnTop, _timeFont, hours, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(left, top, _hoursFont, hours, Graphics.TEXT_JUSTIFY_LEFT);
         dc.setColor(_lowPower ? Graphics.COLOR_DK_GRAY : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(drawnLeft + drawnHoursWidth + drawnGap, drawnTop, _timeFont, minutes, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(left + hoursWidth + gap, top, _minutesFont, minutes, Graphics.TEXT_JUSTIFY_LEFT);
         if (_lowPower) {
             return;
         }
@@ -211,21 +188,23 @@ class WatchFaceView extends WatchUi.WatchFace {
         }
         drawIconRow(dc, status, cx, h * 9 / 100);
 
-        // Widgets around the time, aligned on the ink of the first hours digit
-        // and the last minutes digit; the rows keep a gap to the digits.
-        var firstDigit = hour >= 10 || settings.is24Hour ? hour / 10 : hour;
-        var inkLeft = left + lineHeight * DIGIT_LEFT[firstDigit] / LINE_UNITS;
-        var inkRight = minutesRight - lineHeight * DIGIT_RIGHT[clock.min % 10] / LINE_UNITS;
+        // Widgets around the time: left ones start at the first inked column of
+        // the hours, right ones end at the last of the minutes, the rows keep a
+        // gap to the digits; all measured on the time scaled down by TIME_SCALE.
+        var frameLeft = cx - (cx - left - inkFrom) * 100 / TIME_SCALE;
+        var frameRight = cx + (left + inkTo - cx) * 100 / TIME_SCALE;
+        var frameTop = h / 2 - (h / 2 - top - FontMetrics.TIME_INK_TOP) * 100 / TIME_SCALE;
+        var frameBottom = h / 2 + (top + FontMetrics.TIME_INK_BOTTOM - h / 2) * 100 / TIME_SCALE;
         var rowGap = h * ROW_GAP / 100;
         for (var i = 0; i < _widgets.size(); i++) {
             var widget = _widgets[i];
             var corner = _corners[i];
             var halfHeight = widget.icon().getHeight() / 2;
             var y = corner == TOP_LEFT || corner == TOP_RIGHT
-                ? top + lineHeight * DIGIT_TOP / LINE_UNITS - rowGap - halfHeight
-                : top + lineHeight * DIGIT_BOTTOM / LINE_UNITS + rowGap + halfHeight;
+                ? frameTop - rowGap - halfHeight
+                : frameBottom + rowGap + halfHeight;
             var alignRight = corner == TOP_RIGHT || corner == BOTTOM_RIGHT;
-            widget.draw(dc, alignRight ? inkRight : inkLeft, y, alignRight, WIDGET_FONT, Graphics.COLOR_LT_GRAY,
+            widget.draw(dc, alignRight ? frameRight : frameLeft, y, alignRight, _textFont, Graphics.COLOR_LT_GRAY,
                         _colorIcons);
         }
     }

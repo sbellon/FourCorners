@@ -1,0 +1,14 @@
+info face="TimeRegular" size=169 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=2,2
+common lineHeight=258 base=192 scaleW=441 scaleH=232 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="TimeRegular_0.png"
+chars count=10
+char id=48 x=0 y=0 width=82 height=115 xoffset=7 yoffset=79 xadvance=95 page=0 chnl=15
+char id=49 x=84 y=0 width=49 height=111 xoffset=18 yoffset=81 xadvance=95 page=0 chnl=15
+char id=50 x=135 y=0 width=71 height=113 xoffset=12 yoffset=79 xadvance=95 page=0 chnl=15
+char id=51 x=208 y=0 width=73 height=115 xoffset=10 yoffset=79 xadvance=95 page=0 chnl=15
+char id=52 x=283 y=0 width=81 height=112 xoffset=7 yoffset=80 xadvance=95 page=0 chnl=15
+char id=53 x=366 y=0 width=75 height=113 xoffset=11 yoffset=81 xadvance=95 page=0 chnl=15
+char id=54 x=0 y=117 width=79 height=114 xoffset=8 yoffset=80 xadvance=95 page=0 chnl=15
+char id=55 x=81 y=117 width=70 height=114 xoffset=13 yoffset=80 xadvance=95 page=0 chnl=15
+char id=56 x=153 y=117 width=84 height=115 xoffset=5 yoffset=79 xadvance=95 page=0 chnl=15
+char id=57 x=239 y=117 width=79 height=114 xoffset=7 yoffset=80 xadvance=95 page=0 chnl=15

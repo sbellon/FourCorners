@@ -2,8 +2,8 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// The face's settings: one switch per widget, and one for colored icons. They
-// are app properties
+// The face's settings: one switch per widget, one for colored icons and one
+// for bold hours. They are app properties
 // (defaults in resources/settings/properties.xml), changed on the watch with
 // the menu below, which the watch offers in its watch-face menu.
 module Settings {
@@ -15,6 +15,7 @@ module Settings {
             ["ShowSteps", Rez.Strings.Steps],
             ["ShowBattery", Rez.Strings.Battery],
             ["ColorIcons", Rez.Strings.ColorIcons],
+            ["BoldHours", Rez.Strings.BoldHours],
         ] as Array<[String, ResourceId]>;
     }
 

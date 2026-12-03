@@ -6,5 +6,6 @@
         <property id="ShowSteps" type="boolean">true</property>
         <property id="ShowBattery" type="boolean">true</property>
         <property id="ColorIcons" type="boolean">true</property>
+        <property id="BoldHours" type="boolean">true</property>
     </properties>
 </resources>
