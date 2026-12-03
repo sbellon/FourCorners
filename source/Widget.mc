@@ -51,23 +51,26 @@ class Widget {
     }
 
     // Draws icon and text side by side, vertically centered on y (the text on
-    // its digits' ink): starting at x, or with alignRight ending at x. font is
+    // its digits' ink), the icon centered on x: the text right of the icon, or
+    // with textBefore left of it (so the icon can be on the outside). font is
     // the Text font (FontMetrics.TEXT_*). Without colorIcons the icon stays white.
-    function draw(dc as Dc, x as Number, y as Number, alignRight as Boolean, font as FontResource,
+    function draw(dc as Dc, x as Number, y as Number, textBefore as Boolean, font as FontResource,
                   color as ColorType, colorIcons as Boolean) as Void {
         var icon = icon();
         var text = text();
         var iconWidth = icon.getWidth();
-        var width = iconWidth + ICON_GAP + dc.getTextWidthInPixels(text, font);
-        var left = alignRight ? x - width : x;
+        var textWidth = dc.getTextWidthInPixels(text, font);
+        var iconLeft = x - iconWidth / 2;
+        var textLeft = textBefore ? iconLeft - ICON_GAP - textWidth : iconLeft + iconWidth + ICON_GAP;
+        var left = textBefore ? textLeft : iconLeft;
         var inkHeight = FontMetrics.TEXT_INK_BOTTOM - FontMetrics.TEXT_INK_TOP;
         var halfHeight = (icon.getHeight() > inkHeight ? icon.getHeight() : inkHeight) / 2;
-        _bounds = [left, y - halfHeight, left + width, y + halfHeight];
+        _bounds = [left, y - halfHeight, left + iconWidth + ICON_GAP + textWidth, y + halfHeight];
         var iconColor = colorIcons ? iconColor() : null;
-        dc.drawBitmap2(left, y - icon.getHeight() / 2, icon,
+        dc.drawBitmap2(iconLeft, y - icon.getHeight() / 2, icon,
                        iconColor != null ? {:tintColor => iconColor} : null);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left + iconWidth + ICON_GAP, y - (FontMetrics.TEXT_INK_TOP + FontMetrics.TEXT_INK_BOTTOM) / 2,
+        dc.drawText(textLeft, y - (FontMetrics.TEXT_INK_TOP + FontMetrics.TEXT_INK_BOTTOM) / 2,
                     font, text, Graphics.TEXT_JUSTIFY_LEFT);
     }
 }

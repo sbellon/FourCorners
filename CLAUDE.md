@@ -10,13 +10,15 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 - `source/WatchFaceView.mc`: the face; `onUpdate(dc)` draws everything.
   `source/Widget.mc`: the widgets (icon + text: date, heart rate, steps,
   battery); the view keeps the enabled ones in a list with a corner each.
-  Corners are around the time: left widgets start at the first inked pixel of
-  the hours, right widgets end at the last inked pixel of the minutes, one row
-  above and one below. The time (Titillium Web, see Fonts) is centered
-  on its ink; the ink comes from the generated `source/FontMetrics.mc`. The
-  widgets are laid out around the time scaled down by `TIME_SCALE` % towards
-  the screen center, so the time sticks out beyond them. `TIME_GAP` and
-  `ROW_GAP` are the other tuning constants.
+  The time (Titillium Web, see Fonts) is laid out on its ink (from the
+  generated `source/FontMetrics.mc`): the gap between hours and minutes
+  (`TIME_GAP`) stays centered, the hours' ink ending `TIME_GAP/2` left of the
+  screen center and the minutes' starting `TIME_GAP/2` right of it; the
+  outer edges move with the digits. Corners are around the time, one row
+  above and one below, `ROW_GAP` from the digits' ink. The widget icons are
+  fixed: centered on the first hours digit and the last minutes digit as
+  they'd be for "00 00" (the digits are tabular), the icons on the outside
+  and the text towards the time.
   `source/Settings.mc`: settings and the on-watch settings menu.
   `source/WatchFaceInput.mc`: touch input; a long press on a widget opens
   the app of its complication (`WatchFaceDelegate.onPress`, "touch and
