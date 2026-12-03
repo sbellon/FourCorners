@@ -8,6 +8,8 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 ## Layout
 
 - `source/WatchFaceView.mc`: the face; `onUpdate(dc)` draws everything.
+  `source/Widget.mc`: the widgets (icon + text: date, heart rate, steps,
+  battery); the view keeps them in a list with a slot (position, font) each.
   `source/WatchFaceApp.mc`: app entry (`WatchFaceApp`).
 - `manifest.xml`: watch face, product `venu3` only, `minApiLevel` 4.0.0,
   languages eng/deu.
@@ -130,6 +132,12 @@ offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
   draws only a dimmed time: AMOLED burn-in protection limits lit pixels.
 - Bitmaps are loaded once in `initialize()`; mind the memory limit when adding
   more.
+- Heart rate, steps and battery come from the watch's built-in complications
+  (`Toybox.Complications`, permission `ComplicationSubscriber`): the widgets
+  subscribe and keep the last value sent; a change doesn't trigger a redraw.
+  The date is formatted by `DateWidget` itself, because the date
+  complications have fixed formats. The simulator sends values (and change
+  notifications several times a second); steps stay at 0 there.
 
 ## Installing on the watch
 
