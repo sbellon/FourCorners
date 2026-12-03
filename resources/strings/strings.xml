@@ -1,3 +1,8 @@
 <strings>
     <string id="AppName">Venu 3 Watch Face</string>
+    <string id="SettingsTitle">Watch face</string>
+    <string id="Date">Date</string>
+    <string id="HeartRate">Heart rate</string>
+    <string id="Steps">Steps</string>
+    <string id="Battery">Battery</string>
 </strings>

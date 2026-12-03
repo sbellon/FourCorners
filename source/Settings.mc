@@ -1,0 +1,47 @@
+import Toybox.Application;
+import Toybox.Lang;
+import Toybox.WatchUi;
+
+// The face's settings: for now one switch per widget. They are app properties
+// (defaults in resources/settings/properties.xml), changed on the watch with
+// the menu below, which the watch offers in its watch-face menu.
+module Settings {
+    // Widget switches: property ID and menu label.
+    function widgetSwitches() as Array<[String, ResourceId]> {
+        return [
+            ["ShowDate", Rez.Strings.Date],
+            ["ShowHeartRate", Rez.Strings.HeartRate],
+            ["ShowSteps", Rez.Strings.Steps],
+            ["ShowBattery", Rez.Strings.Battery],
+        ] as Array<[String, ResourceId]>;
+    }
+
+    function isEnabled(id as String) as Boolean {
+        return Properties.getValue(id) != false;
+    }
+}
+
+class SettingsMenu extends WatchUi.Menu2 {
+    function initialize() {
+        Menu2.initialize({:title => Rez.Strings.SettingsTitle});
+        var switches = Settings.widgetSwitches();
+        for (var i = 0; i < switches.size(); i++) {
+            var id = switches[i][0];
+            addItem(new WatchUi.ToggleMenuItem(switches[i][1], null, id, Settings.isEnabled(id), null));
+        }
+    }
+}
+
+class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
+    function initialize() {
+        Menu2InputDelegate.initialize();
+    }
+
+    // A switch was toggled: store it and let the face pick it up.
+    function onSelect(item as MenuItem) as Void {
+        if (item instanceof WatchUi.ToggleMenuItem) {
+            Properties.setValue(item.getId() as String, item.isEnabled());
+            (Application.getApp() as WatchFaceApp).onSettingsChanged();
+        }
+    }
+}

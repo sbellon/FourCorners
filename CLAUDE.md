@@ -9,7 +9,8 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 
 - `source/WatchFaceView.mc`: the face; `onUpdate(dc)` draws everything.
   `source/Widget.mc`: the widgets (icon + text: date, heart rate, steps,
-  battery); the view keeps them in a list with a slot (position, font) each.
+  battery); the view keeps the enabled ones in a list with a slot (position,
+  font) each. `source/Settings.mc`: settings and the on-watch settings menu.
   `source/WatchFaceApp.mc`: app entry (`WatchFaceApp`).
 - `manifest.xml`: watch face, product `venu3` only, `minApiLevel` 4.0.0,
   languages eng/deu.
@@ -57,15 +58,20 @@ file (a pipe loses the output when `timeout` kills it); exit code 124 and no
   but overriding a *variable* used in an earlier file has no effect: override
   the setting itself. Device qualifiers in a jungle (`fenix3.excludeAnnotations
   = ...`) are errors unless that device is installed.
-- Settings (if the face ever gets `resources/settings/`): `monkeyc` writes
-  `bin/<name>-settings.json`; `./wf load` passes it to the simulator with
-  `-a ...:GARMIN/Settings/<NAME>-settings.json`. The simulator's App Settings
-  Editor still needs a Garmin account login (it renders the form through a
-  Garmin web service). Faces installed via `.prg` can't be configured through
-  Garmin Connect; settings changes need an on-watch menu or a rebuild. An
-  on-watch menu is `AppBase.getSettingsView()` (API 3.2.0+, Venu 3 listed as
-  supported in `<sdk>/doc/Toybox/Application/AppBase.html`); the watch offers
-  it in its watch-face menu. Not implemented or tested yet.
+- Settings are app properties (`resources/settings/properties.xml`, read and
+  written with `Application.Properties`). Faces installed via `.prg` can't be
+  configured through Garmin Connect, so they are changed in an on-watch menu:
+  `AppBase.getSettingsView()` returns the `Menu2` in `source/Settings.mc`,
+  which the watch offers in its watch-face menu. Each change calls
+  `WatchFaceApp.onSettingsChanged()`, which has the view recreate its widgets.
+  Storing and applying is verified in the simulator; opening the menu there
+  and on the watch is not yet. There is no `settings.xml` (the Garmin Connect
+  form), so `monkeyc` writes no `bin/<name>-settings.json`; if one is added,
+  `./wf load` passes it with `-a ...:GARMIN/Settings/<NAME>-settings.json`, and
+  the simulator's App Settings Editor then needs a Garmin account login.
+- Strings: `resources/strings/` (English) and `resources-deu/strings/` (German,
+  picked up by the language qualifier even though the icon jungles override
+  `base.resourcePath`; verified in the simulator, which runs in German).
 
 ## Simulator
 

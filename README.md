@@ -2,8 +2,10 @@
 
 A minimal digital Connect IQ watch face for the Garmin Venu 3 (454×454 AMOLED):
 time (following the watch's 12/24-hour setting), date (in the watch's language),
-heart rate, steps, battery and status icons (phone connected, do not disturb).
-In low-power (always-on) mode it shows only a dimmed time.
+heart rate, steps, battery and status icons (phone not connected, do not
+disturb). Date, heart rate, steps and battery can each be switched off in the
+face's settings menu on the watch. In low-power (always-on) mode it shows only a
+dimmed time.
 
 ## Develop
 
@@ -24,7 +26,8 @@ The simulator's *Settings* and *Simulation* menus let you change the language,
 12/24-hour time, battery level and activity data (steps), and switch on
 "Sleep Mode" to see the low-power face.
 
-The code is in `source/WatchFaceView.mc`; `onUpdate()` draws the whole face.
+The code is in `source/`: `WatchFaceView.mc` draws the face (`onUpdate()`),
+`Widget.mc` the values with their icons, `Settings.mc` has the settings menu.
 API reference: https://developer.garmin.com/connect-iq/api-docs/
 
 ## Icons
@@ -60,4 +63,5 @@ and run `tools/fetch-icons` again.
 
 Connect the watch by USB and copy `bin/venu3-watchface.prg` into `GARMIN/Apps`,
 then select the face on the watch. Settings can't be changed through Garmin
-Connect for faces installed this way.
+Connect for faces installed this way; use the face's settings menu on the
+watch.

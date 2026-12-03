@@ -5,7 +5,8 @@ import Toybox.System;
 import Toybox.WatchUi;
 
 // A minimal digital watch face: status icons, time, and widgets (icon + value)
-// for date, heart rate, steps and battery.
+// for date, heart rate, steps and battery, each of which can be switched off
+// in the settings menu (Settings.mc).
 //
 // onUpdate() redraws the whole face: once a second for a few seconds after the
 // wrist is raised, otherwise once a minute. In low-power (always-on) mode only
@@ -22,10 +23,10 @@ class WatchFaceView extends WatchUi.WatchFace {
     private var _bluetoothOffIcon as BitmapResource;
     private var _dndIcon as BitmapResource;
 
-    // The widgets and where they go, in the same order: [x, y] in % of the
-    // screen size (the widget is centered on that point) and the font.
-    private var _widgets as Array<Widget>;
-    private var _slots as Array<[Number, Number, FontDefinition]>;
+    // The enabled widgets and where they go, in the same order: [x, y] in % of
+    // the screen size (the widget is centered on that point) and the font.
+    private var _widgets as Array<Widget> = [] as Array<Widget>;
+    private var _slots as Array<[Number, Number, FontDefinition]> = [] as Array<[Number, Number, FontDefinition]>;
 
     function initialize() {
         WatchFace.initialize();
@@ -34,27 +35,43 @@ class WatchFaceView extends WatchUi.WatchFace {
 
         // Before the widgets subscribe: their notifications come through here.
         Complications.registerComplicationChangeCallback(method(:onComplicationChanged));
+        applySettings();
+    }
 
-        // As many battery levels as the icon set has (Lucide 4, Tabler/Phosphor 5, Material 8).
-        var batteryIds = IconSet.batteryIcons();
-        var batteryIcons = [] as Array<BitmapResource>;
-        for (var i = 0; i < batteryIds.size(); i++) {
-            batteryIcons.add(loadIcon(batteryIds[i]));
+    // Creates the enabled widgets. Switched-off widgets are not created at all,
+    // so their icons aren't loaded and their complications not subscribed to.
+    function applySettings() as Void {
+        Complications.unsubscribeFromAllUpdates();
+        _widgets = [] as Array<Widget>;
+        _slots = [] as Array<[Number, Number, FontDefinition]>;
+        if (Settings.isEnabled("ShowDate")) {
+            addWidget(new DateWidget(loadIcon(Rez.Drawables.CalendarIcon)), [50, 24, Graphics.FONT_MEDIUM]);
         }
+        if (Settings.isEnabled("ShowHeartRate")) {
+            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon),
+                                             Complications.COMPLICATION_TYPE_HEART_RATE),
+                      [30, 70, Graphics.FONT_SMALL]);
+        }
+        if (Settings.isEnabled("ShowSteps")) {
+            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Complications.COMPLICATION_TYPE_STEPS),
+                      [70, 70, Graphics.FONT_SMALL]);
+        }
+        if (Settings.isEnabled("ShowBattery")) {
+            // As many levels as the icon set has (Lucide 4, Tabler/Phosphor 5, Material 8).
+            var batteryIds = IconSet.batteryIcons();
+            var batteryIcons = [] as Array<BitmapResource>;
+            for (var i = 0; i < batteryIds.size(); i++) {
+                batteryIcons.add(loadIcon(batteryIds[i]));
+            }
+            addWidget(new BatteryWidget(batteryIcons, loadIcon(Rez.Drawables.BatteryChargingIcon),
+                                        loadIcon(Rez.Drawables.BatteryAlertIcon)),
+                      [50, 82, Graphics.FONT_SMALL]);
+        }
+    }
 
-        _widgets = [
-            new DateWidget(loadIcon(Rez.Drawables.CalendarIcon)),
-            new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon), Complications.COMPLICATION_TYPE_HEART_RATE),
-            new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Complications.COMPLICATION_TYPE_STEPS),
-            new BatteryWidget(batteryIcons, loadIcon(Rez.Drawables.BatteryChargingIcon),
-                              loadIcon(Rez.Drawables.BatteryAlertIcon)),
-        ] as Array<Widget>;
-        _slots = [
-            [50, 24, Graphics.FONT_MEDIUM],  // date, above the time
-            [30, 70, Graphics.FONT_SMALL],   // heart rate and steps, below the time
-            [70, 70, Graphics.FONT_SMALL],
-            [50, 82, Graphics.FONT_SMALL],   // battery at the bottom
-        ] as Array<[Number, Number, FontDefinition]>;
+    private function addWidget(widget as Widget, slot as [Number, Number, FontDefinition]) as Void {
+        _widgets.add(widget);
+        _slots.add(slot);
     }
 
     private function loadIcon(id as ResourceId) as BitmapResource {
