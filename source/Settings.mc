@@ -31,6 +31,8 @@ class SettingsMenu extends WatchUi.Menu2 {
             var id = switches[i][0];
             addItem(new WatchUi.ToggleMenuItem(switches[i][1], null, id, Settings.isEnabled(id), null));
         }
+        // Which build is installed (written by ./wf); selecting it does nothing.
+        addItem(new WatchUi.MenuItem(Rez.Strings.Build, Rez.Strings.BuildVersion, "Build", null));
     }
 }
 

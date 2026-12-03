@@ -6,4 +6,5 @@
     <string id="Steps">Steps</string>
     <string id="Battery">Battery</string>
     <string id="ColorIcons">Colored icons</string>
+    <string id="Build" translatable="false">Build</string>
 </strings>

@@ -11,8 +11,9 @@ class WatchFaceApp extends Application.AppBase {
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        _view = new WatchFaceView();
-        return [_view];
+        var view = new WatchFaceView();
+        _view = view;
+        return [view, new WatchFaceInput(view)];
     }
 
     // The settings menu, offered by the watch in its watch-face menu.

@@ -132,6 +132,20 @@ class WatchFaceView extends WatchUi.WatchFace {
         return WatchUi.loadResource(id) as BitmapResource;
     }
 
+    // The complication of the widget at the given screen point, or null (also
+    // in low-power mode, where no widgets are drawn).
+    function complicationAt(x as Number, y as Number) as Complications.Id? {
+        if (_lowPower) {
+            return null;
+        }
+        for (var i = 0; i < _widgets.size(); i++) {
+            if (_widgets[i].contains(x, y)) {
+                return _widgets[i].complication();
+            }
+        }
+        return null;
+    }
+
     // A subscribed complication has a new value: the widget keeps it until the
     // next regular redraw (no extra redraw, to save battery).
     function onComplicationChanged(id as Complications.Id) as Void {

@@ -4,7 +4,8 @@ A minimal digital Connect IQ watch face for the Garmin Venu 3 (454×454 AMOLED):
 time (following the watch's 12/24-hour setting), date (in the watch's language),
 heart rate, steps, battery and status icons (phone not connected, do not
 disturb). Date, heart rate, steps and battery can each be switched off in the
-face's settings menu on the watch, and so can the icons' colors. In low-power (always-on) mode it shows only a
+face's settings menu on the watch, and so can the icons' colors. A long press
+on a widget opens the watch's own screen for it. In low-power (always-on) mode it shows only a
 dimmed time.
 
 ## Develop
@@ -61,7 +62,12 @@ and run `tools/fetch-icons` again.
 
 ## Install on the watch
 
-Connect the watch by USB and copy `bin/venu3-watchface.prg` into `GARMIN/Apps`,
-then select the face on the watch. Settings can't be changed through Garmin
+Build it with `./wf release` (without debug information, half the size), then
+either open `bin/venu3-watchface.prg` on the phone with Gadgetbridge's
+"FW/App installer" while the watch is connected, or copy it over USB (MTP)
+into `GARMIN/Apps`. Then select the face on the watch. To update it, delete the
+face on the watch first: installing over it via Gadgetbridge didn't take
+effect. The last line of the face's settings menu shows which build is
+installed. Settings can't be changed through Garmin
 Connect for faces installed this way; use the face's settings menu on the
 watch.

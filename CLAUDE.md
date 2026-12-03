@@ -20,13 +20,29 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
   `YantramanavRegular`, size measured in `onLayout`), so it sticks out beyond
   the widgets. `TIME_GAP` and `ROW_GAP` are the other tuning constants.
   `source/Settings.mc`: settings and the on-watch settings menu.
+  `source/WatchFaceInput.mc`: touch input; a long press on a widget opens
+  the app of its complication (`WatchFaceDelegate.onPress`, "touch and
+  hold", API 4.2.0, then `Complications.exitTo`). Tested on the watch: heart rate and
+  steps open their screens; `WEEKDAY_MONTHDAY` (date) only vibrated briefly
+  and `BATTERY` did nothing (there is no other battery complication). The
+  date widget uses `CALENDAR_EVENTS` for the long press only, which opens
+  the calendar (tested). A plain tap (`onTap`) is
+  only for watch-face config mode (API 5.1.0) and not on the Venu 3. In the
+  simulator a long press (click and hold) on a widget closes the face and
+  leaves the whole screen empty, with no error: the simulator has none of
+  the watch's own apps to open. `./wf` brings the face back; what opens
+  can only be checked on the watch.
   `source/WatchFaceApp.mc`: app entry (`WatchFaceApp`).
 - `manifest.xml`: watch face, product `venu3` only, `minApiLevel` 4.0.0,
   languages eng/deu.
 - `monkey.jungle`: base build file. `icons/<set>.jungle` is added on top of it
   (see Icons); a build with `monkey.jungle` alone fails for lack of icons.
 - `resources/`: strings and the 70×70 launcher icon (an SVG; the Venu 3 wants
-  70×70, other sizes give a warning).
+  70×70, other sizes give a warning). `resources/generated/build.xml` (not in
+  git) is written by `./wf` on every build: the string `BuildVersion` (build
+  time, git commit, `+` for uncommitted changes), shown as the last line of
+  the settings menu to tell which build is on the watch. Builds without
+  `./wf` fail for lack of it.
 - `icons/`: icon sets, see below. `tools/fetch-icons` regenerates them.
 - `tools/patch-simulator`: fixes the SDK simulator binary (see Simulator).
 - `wf`: build/run script. `bin/` is build output (ignored by git).
@@ -35,7 +51,8 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 
 ```sh
 ./wf                 # build, start simulator if needed, load the face (= ./wf run)
-./wf build           # bin/venu3-watchface.prg
+./wf build           # bin/venu3-watchface.prg (debug build)
+./wf release         # the same without debug information (-r), for the watch
 ./wf sim | load | clean
 ./wf run fr965       # other device; must be installed via the SDK manager
 ICONS=lucide ./wf    # icon set: material (default), tabler, lucide, phosphor
@@ -174,6 +191,21 @@ offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
 
 ## Installing on the watch
 
-Copy `bin/venu3-watchface.prg` to `GARMIN/Apps` on the watch over USB (the
-Venu 3 most likely connects via MTP, not as a USB drive). Not yet done or
-tested.
+Build with `./wf release` (about half the size of the debug build; crash logs
+on the watch then show addresses only, mapped by the `.prg.debug.xml` of the
+same build). Two ways onto the watch:
+
+- Gadgetbridge (no Garmin Connect needed; works): open the `.prg` on the
+  phone with Gadgetbridge's "FW/App installer" while the watch is connected.
+  A first install makes the watch vibrate and report it. Installing a new
+  build over an existing one did not take effect, although Gadgetbridge
+  reported "Installed": delete the face on the watch first, then install.
+  The build line at the end of the settings menu tells which build runs.
+  Gadgetbridge can't remove apps (no app management).
+- USB (not working yet): copy it to `GARMIN/Apps`. Out of the box the Venu 3 doesn't offer
+  MTP: it enumerates as `091e:50a4` with one vendor-specific interface
+  (class 255), so GVFS doesn't see it; the kernel's `garmin_gps` driver also
+  grabs it briefly on connect. A USB mode setting on the watch (if it has
+  one) may switch to MTP; unverified.
+
+Crash logs are in `GARMIN/APPS/LOGS/CIQ_LOG.YML` on the watch (USB only).

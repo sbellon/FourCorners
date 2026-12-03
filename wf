@@ -3,7 +3,8 @@
 #
 # Usage: ./wf [COMMAND] [DEVICE]
 #   run     build, start the simulator if needed, load the face (default)
-#   build   compile bin/<name>.prg
+#   build   compile bin/<name>.prg (debug build, for the simulator)
+#   release compile bin/<name>.prg without debug information (half the size), for the watch
 #   sim     start the simulator if it isn't running yet
 #   load    load the last build into the running simulator
 #   clean   remove bin/
@@ -37,15 +38,32 @@ ensure_key() {
     (umask 077 && openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt -in "$pem" -out "$key")
 }
 
+# Writes the build's version (time, git commit, "+" for uncommitted changes)
+# as a string resource; the settings menu shows it.
+build_info() {
+    local commit dirty=
+    commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
+    git diff --quiet HEAD 2>/dev/null && [ -z "$(git status --porcelain 2>/dev/null)" ] || dirty=+
+    mkdir -p resources/generated
+    cat > resources/generated/build.xml <<EOT
+<!-- Written by ./wf on every build; not in git. -->
+<strings>
+    <string id="BuildVersion" translatable="false">$(date '+%Y-%m-%d %H:%M') $commit$dirty</string>
+</strings>
+EOT
+}
+
+# Extra arguments go to monkeyc (release: -r).
 build() {
     [ -f "icons/$icons.jungle" ] || {
         echo "unknown icon set '$icons'; available: $(cd icons && ls *.jungle | sed 's/\.jungle$//' | tr '\n' ' ')" >&2
         exit 1
     }
     ensure_key
+    build_info
     mkdir -p bin
-    echo "building with $icons icons"
-    "$sdkbin/monkeyc" -d "$device" -f "monkey.jungle;icons/$icons.jungle" -o "$prg" -y "$key" -w
+    echo "building with $icons icons${1:+ ($*)}"
+    "$sdkbin/monkeyc" -d "$device" -f "monkey.jungle;icons/$icons.jungle" -o "$prg" -y "$key" -w "$@"
 }
 
 sim_running() {
@@ -79,8 +97,9 @@ load() {
 case $cmd in
     run) build && sim && load ;;
     build) build ;;
+    release) build -r ;;
     sim) sim ;;
     load) load ;;
     clean) rm -rf bin ;;
-    *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

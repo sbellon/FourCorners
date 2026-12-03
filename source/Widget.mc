@@ -12,9 +12,13 @@ import Toybox.WatchUi;
 // API 4.2.1).
 class Widget {
     private const ICON_GAP = 8;
+    // Extra margin around the drawn widget that still counts as a touch on it.
+    private const TOUCH_MARGIN = 10;
 
     protected var _icon as BitmapResource;
     protected var _iconColor as ColorType?;
+    // Where the widget was last drawn: [left, top, right, bottom], or null.
+    private var _bounds as [Number, Number, Number, Number]? = null;
 
     // iconColor: tint of the icon, or null to leave it white.
     function initialize(icon as BitmapResource, iconColor as ColorType?) {
@@ -34,6 +38,18 @@ class Widget {
         return "--";
     }
 
+    // The complication whose app a long press on the widget opens, or null.
+    function complication() as Complications.Id? {
+        return null;
+    }
+
+    // Whether the point lies on the widget as last drawn (with TOUCH_MARGIN).
+    function contains(x as Number, y as Number) as Boolean {
+        var b = _bounds;
+        return b != null && x >= b[0] - TOUCH_MARGIN && x <= b[2] + TOUCH_MARGIN
+            && y >= b[1] - TOUCH_MARGIN && y <= b[3] + TOUCH_MARGIN;
+    }
+
     // Draws icon and text side by side, vertically centered on y: starting at x,
     // or with alignRight ending at x. Without colorIcons the icon stays white.
     function draw(dc as Dc, x as Number, y as Number, alignRight as Boolean, font as FontDefinition,
@@ -41,7 +57,10 @@ class Widget {
         var icon = icon();
         var text = text();
         var iconWidth = icon.getWidth();
-        var left = alignRight ? x - (iconWidth + ICON_GAP + dc.getTextWidthInPixels(text, font)) : x;
+        var width = iconWidth + ICON_GAP + dc.getTextWidthInPixels(text, font);
+        var left = alignRight ? x - width : x;
+        var halfHeight = (icon.getHeight() > dc.getFontHeight(font) ? icon.getHeight() : dc.getFontHeight(font)) / 2;
+        _bounds = [left, y - halfHeight, left + width, y + halfHeight];
         var iconColor = colorIcons ? iconColor() : null;
         dc.drawBitmap2(left, y - icon.getHeight() / 2, icon,
                        iconColor != null ? {:tintColor => iconColor} : null);
@@ -69,6 +88,10 @@ class ComplicationWidget extends Widget {
             // Not available on this watch: the widget shows "--".
             System.println("complication " + type + ": " + e.getErrorMessage());
         }
+    }
+
+    function complication() as Complications.Id? {
+        return _id;
     }
 
     // Takes the new value if the notification is for this widget's complication.
@@ -152,6 +175,13 @@ class DateWidget extends Widget {
 
     function initialize(icon as BitmapResource, iconColor as ColorType?) {
         Widget.initialize(icon, iconColor);
+    }
+
+    // A long press opens the calendar: the "next calendar event" complication
+    // (the date complications open nothing on the Venu 3; tested). Used only
+    // for that, not for the text.
+    function complication() as Complications.Id? {
+        return new Complications.Id(Complications.COMPLICATION_TYPE_CALENDAR_EVENTS);
     }
 
     function text() as String {
