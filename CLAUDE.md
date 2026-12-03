@@ -1,0 +1,137 @@
+# CLAUDE.md
+
+A personal Connect IQ watch face for the Garmin Venu 3, written in Monkey C,
+built with the Connect IQ SDK and tested in its simulator on Linux. It is
+installed on the watch by copying the `.prg` over USB (no Connect IQ store).
+`README.md` covers usage; this file adds what is needed to work on it.
+
+## Layout
+
+- `source/WatchFaceView.mc`: the face; `onUpdate(dc)` draws everything.
+  `source/WatchFaceApp.mc`: app entry (`WatchFaceApp`).
+- `manifest.xml`: watch face, product `venu3` only, `minApiLevel` 4.0.0,
+  languages eng/deu.
+- `monkey.jungle`: base build file. `icons/<set>.jungle` is added on top of it
+  (see Icons); a build with `monkey.jungle` alone fails for lack of icons.
+- `resources/`: strings and the 70×70 launcher icon (an SVG; the Venu 3 wants
+  70×70, other sizes give a warning).
+- `icons/`: icon sets, see below. `tools/fetch-icons` regenerates them.
+- `tools/patch-simulator`: fixes the SDK simulator binary (see Simulator).
+- `wf`: build/run script. `bin/` is build output (ignored by git).
+
+## Commands
+
+```sh
+./wf                 # build, start simulator if needed, load the face (= ./wf run)
+./wf build           # bin/venu3-watchface.prg
+./wf sim | load | clean
+./wf run fr965       # other device; must be installed via the SDK manager
+ICONS=lucide ./wf    # icon set: tabler (default), lucide, phosphor, material
+```
+
+There are no tests. "Works" means: `./wf build` prints `BUILD SUCCESSFUL`
+without warnings, and `./wf load` shows no runtime error. `monkeydo` (used by
+`load`) never exits on its own: it stays attached and prints `System.println`
+output and runtime errors. In scripts, run it with `timeout` and redirect to a
+file (a pipe loses the output when `timeout` kills it); exit code 124 and no
+`Error:` lines means the face is running.
+
+## Toolchain facts
+
+- SDK: the one in `~/.Garmin/ConnectIQ/current-sdk.cfg` (set by the SDK
+  manager; currently 9.3.0). Devices live in `~/.Garmin/ConnectIQ/Devices/`;
+  only `venu3` is installed. Docs: `<sdk>/doc/docs/` (e.g.
+  `Core_Topics/Resources.html`, `Device_Reference/venu3.html`) and
+  https://developer.garmin.com/connect-iq/api-docs/.
+- Venu 3: 454×454 round AMOLED, 65536 colors, Connect IQ 5.2, watch face memory
+  limit about 124 kB (shown in the simulator's status bar).
+- Signing key: `~/.Garmin/ConnectIQ/developer_key.der` (+ `.pem`), created by
+  `./wf` on first use. Keep it outside the repo; builds installed on the watch
+  should always use the same key.
+- Java (for `monkeyc`/`monkeydo`) is OpenJDK 25; it works.
+- Jungle files: paths are relative to the jungle file's own folder (hence
+  `base.resourcePath = ../resources;tabler` in `icons/tabler.jungle`). Later
+  files given with `-f "a.jungle;b.jungle"` override settings of earlier ones,
+  but overriding a *variable* used in an earlier file has no effect: override
+  the setting itself. Device qualifiers in a jungle (`fenix3.excludeAnnotations
+  = ...`) are errors unless that device is installed.
+- Settings (if the face ever gets `resources/settings/`): `monkeyc` writes
+  `bin/<name>-settings.json`; `./wf load` passes it to the simulator with
+  `-a ...:GARMIN/Settings/<NAME>-settings.json`. The simulator's App Settings
+  Editor still needs a Garmin account login (it renders the form through a
+  Garmin web service). Faces installed via `.prg` can't be configured through
+  Garmin Connect; settings changes need an on-watch menu or a rebuild. An
+  on-watch menu is `AppBase.getSettingsView()` (API 3.2.0+, Venu 3 listed as
+  supported in `<sdk>/doc/Toybox/Application/AppBase.html`); the watch offers
+  it in its watch-face menu. Not implemented or tested yet.
+
+## Simulator
+
+The simulator binary of SDK 9.3.0 only runs after `tools/patch-simulator`
+(already applied; the original is kept as `simulator.orig`). Every new SDK
+version comes with a fresh, unpatched binary: run `tools/patch-simulator` after
+an SDK update (it patches the SDK in `current-sdk.cfg`; running it twice is
+harmless). Symptoms without it: `libwebkit2gtk-4.0.so.37: cannot open shared
+object file`, or, after fixing only the libraries, a segfault in
+`TT_New_Context` at startup. The script's docstring explains both fixes.
+
+- The simulator listens on TCP port 1234 (on all interfaces); `wf` uses that
+  port to detect whether it runs. `pgrep -x simulator` finds the process
+  (`pgrep -f` patterns also match your own shell command line).
+- The SDK's `shell` tool talks to the simulator:
+  `<sdk>/bin/shell --transport=tcp --transport_args=127.0.0.1:1234`. Its
+  "Protocol error reading" / "Socket Error" at the end of a piped session is
+  just the session closing, not a failure.
+- Do not take screenshots of the user's screen to check the face: raising the
+  simulator window is unreliable (other windows end up in the capture) and
+  disturbs the user. Ask the user to look, or render assets off-screen (below).
+
+## Icons
+
+Four open-source sets with identical resource IDs, so the code doesn't depend
+on the set: Tabler (MIT), Lucide (ISC), Phosphor (MIT), Material Symbols
+(Apache 2.0), pinned to the versions in `tools/fetch-icons` and downloaded from
+jsDelivr. `icons/icons.tsv` maps resource ID → icon name per set; `fetch-icons`
+writes `icons/<set>/` (SVGs, `drawables.xml`, a generated `IconSet.mc`,
+`LICENSE`) and `icons/<set>.jungle`, which adds `icons/<set>` to both the
+resource and the source path. The generated files are committed so builds work
+offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
+
+- Every row must exist in all four sets. Check names against the package file
+  lists (`https://data.jsdelivr.com/v1/packages/npm/<pkg>@<version>?structure=flat`)
+  before adding a row.
+- Colors are baked in when downloading (`--color`, default white): the
+  resource compiler renders `currentColor` as black, and bitmaps can't be
+  recolored at runtime. For runtime colors, use an icon font or draw shapes.
+- `dithering="none"` is set because the default Floyd–Steinberg dithering
+  makes thin outlines look dotted. Size: `--size` in % of the screen (default 8,
+  i.e. 36 px on the Venu 3).
+- Icon series: an ID with `#` (`Battery#Icon`) lists several icons per set,
+  lowest level first, and the number may differ per set. `fetch-icons` creates
+  `Battery0Icon`, `Battery1Icon`, ... and `IconSet.batteryIcons()` in
+  `IconSet.mc` returning them in order, so the code never names the levels.
+  Battery levels: Lucide 4 (0–3 bars), Tabler 5, Phosphor 5, Material 8
+  (horizontal `battery_android_0`–`6` + `full`, matching the other sets). The
+  face picks the nearest level (`round(charge × (n − 1) / 100)`); below 10 %
+  the alert icon, while charging the charging icon. Verified for all four sets.
+- Steps use footprints in all sets (Tabler: `footsteps`).
+- `GpsIcon` and `SleepIcon` are available but not used yet.
+- To look at icons, render them off-screen, e.g.
+  `inkscape icon.svg --export-type=png --export-width=48 --export-background=black
+  --export-background-opacity=1 --export-filename=out.png` (no `rsvg-convert` here).
+
+## Watch-face behavior to keep
+
+- Time follows the watch's 12/24-hour setting (`DeviceSettings.is24Hour`);
+  weekday/month names come from `Gregorian.info(..., FORMAT_MEDIUM)` and are in
+  the watch's language. Keep it that way rather than hard-coding formats.
+- Low-power (always-on) mode, between `onEnterSleep()` and `onExitSleep()`,
+  draws only a dimmed time: AMOLED burn-in protection limits lit pixels.
+- Bitmaps are loaded once in `initialize()`; mind the memory limit when adding
+  more.
+
+## Installing on the watch
+
+Copy `bin/venu3-watchface.prg` to `GARMIN/Apps` on the watch over USB (the
+Venu 3 most likely connects via MTP, not as a USB drive). Not yet done or
+tested.

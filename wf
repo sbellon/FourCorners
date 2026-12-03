@@ -9,6 +9,9 @@
 #   clean   remove bin/
 #   DEVICE  simulator device ID (default: venu3); must be installed with the SDK manager
 #
+# Environment:
+#   ICONS   icon set: tabler (default), lucide, phosphor or material (see icons/)
+#
 # The SDK is the one selected in the SDK manager (~/.Garmin/ConnectIQ/current-sdk.cfg).
 # Builds are signed with ~/.Garmin/ConnectIQ/developer_key.der, created on first use.
 set -euo pipefail
@@ -19,6 +22,7 @@ device=${2:-venu3}
 name=$(basename "$PWD")
 prg=bin/$name.prg
 settings=bin/$name-settings.json
+icons=${ICONS:-tabler}
 
 ciq=$HOME/.Garmin/ConnectIQ
 sdk=$(cat "$ciq/current-sdk.cfg")
@@ -34,9 +38,14 @@ ensure_key() {
 }
 
 build() {
+    [ -f "icons/$icons.jungle" ] || {
+        echo "unknown icon set '$icons'; available: $(cd icons && ls *.jungle | sed 's/\.jungle$//' | tr '\n' ' ')" >&2
+        exit 1
+    }
     ensure_key
     mkdir -p bin
-    "$sdkbin/monkeyc" -d "$device" -f monkey.jungle -o "$prg" -y "$key" -w
+    echo "building with $icons icons"
+    "$sdkbin/monkeyc" -d "$device" -f "monkey.jungle;icons/$icons.jungle" -o "$prg" -y "$key" -w
 }
 
 sim_running() {
@@ -73,5 +82,5 @@ case $cmd in
     sim) sim ;;
     load) load ;;
     clean) rm -rf bin ;;
-    *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

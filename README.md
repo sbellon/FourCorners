@@ -2,7 +2,8 @@
 
 A minimal digital Connect IQ watch face for the Garmin Venu 3 (454×454 AMOLED):
 time (following the watch's 12/24-hour setting), date (in the watch's language),
-steps and battery. In low-power (always-on) mode it shows only a dimmed time.
+heart rate, steps, battery and status icons (phone connected, do not disturb).
+In low-power (always-on) mode it shows only a dimmed time.
 
 ## Develop
 
@@ -11,9 +12,13 @@ steps and battery. In low-power (always-on) mode it shows only a dimmed time.
 ./wf build    # only compile bin/venu3-watchface.prg
 ./wf load     # load the last build into the running simulator
 ./wf run fr965   # same for another device (must be installed in the SDK manager)
+ICONS=lucide ./wf   # build with another icon set
 ```
 
 `monkeydo` stays attached and shows `System.println()` output; Ctrl+C detaches.
+
+If the simulator doesn't start (missing `libwebkit2gtk-4.0`, or a crash right
+away), typically after installing a new SDK version, run `tools/patch-simulator`.
 
 The simulator's *Settings* and *Simulation* menus let you change the language,
 12/24-hour time, battery level and activity data (steps), and switch on
@@ -21,6 +26,35 @@ The simulator's *Settings* and *Simulation* menus let you change the language,
 
 The code is in `source/WatchFaceView.mc`; `onUpdate()` draws the whole face.
 API reference: https://developer.garmin.com/connect-iq/api-docs/
+
+## Icons
+
+The icons come from one of four open-source sets, chosen at build time with
+`ICONS=tabler|lucide|phosphor|material` (default: tabler):
+
+- [Tabler Icons](https://tabler.io/icons) (MIT)
+- [Lucide](https://lucide.dev) (ISC)
+- [Phosphor](https://phosphoricons.com) (MIT)
+- [Material Symbols](https://fonts.google.com/icons) (Apache 2.0)
+
+`icons/icons.tsv` maps each resource ID the code uses (`Rez.Drawables.HeartIcon`
+and so on) to the icon's name in every set, so the code is the same for all
+four. `tools/fetch-icons` downloads them into `icons/<set>/`, together with the
+set's licence, and writes `icons/<set>.jungle`, which `./wf` adds to the build.
+
+The battery icon is a series: each set has its own number of levels (Lucide 4,
+Tabler and Phosphor 5, Material 8), listed comma-separated in the `Battery#Icon`
+row; the face shows the level closest to the current charge.
+
+The color is fixed at download time (the watch can't recolor bitmaps; the
+resource compiler would turn the sets' `currentColor` into black):
+
+```sh
+tools/fetch-icons --color '#FFFFFF' --size 8   # defaults: white, 8 % of the screen
+```
+
+To add an icon, add a row to `icons/icons.tsv` with its name in all four sets
+and run `tools/fetch-icons` again.
 
 ## Install on the watch
 

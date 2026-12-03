@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Make the Connect IQ simulator of an SDK run on this (newer) Linux system.
+
+Two problems, both fixed in the binary itself, since the SDK tools start it directly:
+
+1. It links against libwebkit2gtk-4.0 / libjavascriptcoregtk-4.0 (no longer
+   packaged) and lists libsoup-2.4 and libjpeg.so.8 without using them. The 4.0
+   entries are pointed at the 4.1 libraries (same API for everything it calls) and
+   the two unused ones are dropped (loading libsoup2 next to WebKit's libsoup3
+   would abort).
+2. It contains and exports its own copies of FreeType, libpng, libjpeg, SQLite and
+   EGL. System libraries then call into those incompatible copies and it crashes
+   (segfault in TT_New_Context). Those exports are marked local in .dynsym, so
+   ld.so ignores them; the simulator's own calls are bound at link time.
+
+Usage: tools/patch-simulator [PATH_TO_SIMULATOR]
+       (default: the simulator of the SDK selected in the SDK manager)
+Keeps the original as simulator.orig. Running it again is harmless.
+Needs patchelf, nm and ldd.
+"""
+
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+REPLACE = {
+    'libwebkit2gtk-4.0.so.37': 'libwebkit2gtk-4.1.so.0',
+    'libjavascriptcoregtk-4.0.so.18': 'libjavascriptcoregtk-4.1.so.0',
+}
+REMOVE = ['libsoup-2.4.so.1', 'libjpeg.so.8']
+# Overlaps with these are normal (C++ template instances, stdio globals).
+KEEP_FROM = ('libstdc++', 'libc.so')
+
+
+def run(*args):
+    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+
+
+def needed(path):
+    return [l.split('[')[1].rstrip(']') for l in run('readelf', '-d', str(path)).splitlines() if '(NEEDED)' in l]
+
+
+def defined_exports(path):
+    names = set()
+    for line in run('nm', '-D', '--defined-only', str(path)).splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[1] in 'TDBRVWi':
+            names.add(parts[2].split('@')[0])
+    return names
+
+
+def hide(path, names):
+    """Set STB_LOCAL on the given defined .dynsym symbols of an ELF64 LE file."""
+    data = bytearray(path.read_bytes())
+    shoff, = struct.unpack_from('<Q', data, 0x28)
+    shentsize, shnum = struct.unpack_from('<HH', data, 0x3A)
+    sections = [struct.unpack_from('<IIQQQQIIQQ', data, shoff + i * shentsize) for i in range(shnum)]
+    dynsym = next(s for s in sections if s[1] == 11)  # SHT_DYNSYM
+    sym_off, sym_size, link, entsize = dynsym[4], dynsym[5], dynsym[6], dynsym[9]
+    str_off = sections[link][4]
+    count = 0
+    for off in range(sym_off, sym_off + sym_size, entsize):
+        st_name, st_info, _, st_shndx = struct.unpack_from('<IBBH', data, off)
+        if st_shndx == 0:
+            continue
+        name = data[str_off + st_name:data.index(0, str_off + st_name)].decode()
+        if name in names:
+            data[off + 4] = st_info & 0xF  # binding STB_LOCAL (0), keep the type
+            count += 1
+    path.write_bytes(data)
+    return count
+
+
+def main():
+    if len(sys.argv) > 1:
+        sim = Path(sys.argv[1])
+    else:
+        sdk = (Path.home() / '.Garmin/ConnectIQ/current-sdk.cfg').read_text().strip()
+        sim = Path(sdk) / 'bin' / 'simulator'
+    sim = sim.resolve()
+    backup = sim.with_name(sim.name + '.orig')
+    if not backup.exists():
+        shutil.copy2(sim, backup)
+        print(f'original kept as {backup}')
+
+    have = needed(sim)
+    args = []
+    for old, new in REPLACE.items():
+        if old in have:
+            args += ['--replace-needed', old, new]
+    for lib in REMOVE:
+        if lib in have:
+            args += ['--remove-needed', lib]
+    if args:
+        run('patchelf', *args, str(sim))
+        print('fixed library dependencies')
+
+    libs = [l.split('=>')[1].split('(')[0].strip() for l in run('ldd', str(sim)).splitlines()
+            if '=> /' in l]
+    missing = [l.split()[0] for l in run('ldd', str(sim)).splitlines() if 'not found' in l]
+    if missing:
+        sys.exit(f'still missing: {" ".join(missing)}')
+    clash = set()
+    exports = defined_exports(sim)
+    for lib in libs:
+        if any(k in lib for k in KEEP_FROM):
+            continue
+        clash |= exports & defined_exports(lib)
+    clash = {n for n in clash if not n.startswith('_Z')}
+    print(f'hid {hide(sim, clash)} exported symbols that clash with system libraries' if clash
+          else 'no clashing exported symbols left')
+
+
+if __name__ == '__main__':
+    main()
