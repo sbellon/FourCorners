@@ -51,6 +51,35 @@ class WatchFaceView extends WatchUi.WatchFace {
     private var _corners as Array<Corner> = [] as Array<Corner>;
     private var _colorIcons as Boolean = true;
 
+    // The time is drawn TIME_SCALE % as large as TIME_FONT, in the same
+    // typeface as a scalable font, around the same center. The widgets keep the
+    // layout of TIME_FONT, so the time sticks out a little beyond them. Falls
+    // back to TIME_FONT if the scalable font isn't available.
+    private const TIME_SCALE = 115;
+    private const TIME_FACE = "YantramanavRegular";
+    private var _timeFont as FontType = TIME_FONT;
+
+    // Gap between hours and minutes, in % of the screen width (at TIME_FONT
+    // size; scaled with the time). A gap rather than a space: the number fonts
+    // need not have a space glyph.
+    private const TIME_GAP = 6;
+    // Gap between the widget rows and the digits, in % of the screen height
+    // (measured at TIME_FONT size, so the drawn time comes a bit closer).
+    private const ROW_GAP = 12;
+
+    // Picks the scalable font's size by measuring: its size unit needn't be
+    // the line height that TIME_FONT is measured in.
+    function onLayout(dc as Dc) as Void {
+        var probe = Graphics.getVectorFont({:face => TIME_FACE, :size => 100});
+        if (probe != null) {
+            var size = 100 * dc.getFontHeight(TIME_FONT) * TIME_SCALE / (100 * dc.getFontHeight(probe));
+            var font = Graphics.getVectorFont({:face => TIME_FACE, :size => size});
+            if (font != null) {
+                _timeFont = font;
+            }
+        }
+    }
+
     function initialize() {
         WatchFace.initialize();
         _bluetoothOffIcon = loadIcon(Rez.Drawables.BluetoothOffIcon);
@@ -135,8 +164,7 @@ class WatchFaceView extends WatchUi.WatchFace {
         }
         var hours = hour.format(settings.is24Hour ? "%02d" : "%d");
         var minutes = clock.min.format("%02d");
-        // A gap rather than a space: the number fonts need not have a space glyph.
-        var gap = w * 4 / 100;
+        var gap = w * TIME_GAP / 100;
         var hoursWidth = dc.getTextWidthInPixels(hours, TIME_FONT);
         var timeWidth = hoursWidth + gap + dc.getTextWidthInPixels(minutes, TIME_FONT);
         var left = cx - timeWidth / 2;
@@ -144,10 +172,17 @@ class WatchFaceView extends WatchUi.WatchFace {
         // Box top such that the digits' ink is vertically centered.
         var lineHeight = dc.getFontHeight(TIME_FONT);
         var top = h / 2 - lineHeight * (DIGIT_TOP + DIGIT_BOTTOM) / (2 * LINE_UNITS);
+
+        // The same, scaled up, for drawing (see TIME_SCALE).
+        var drawnHeight = dc.getFontHeight(_timeFont);
+        var drawnGap = gap * drawnHeight / lineHeight;
+        var drawnHoursWidth = dc.getTextWidthInPixels(hours, _timeFont);
+        var drawnLeft = cx - (drawnHoursWidth + drawnGap + dc.getTextWidthInPixels(minutes, _timeFont)) / 2;
+        var drawnTop = h / 2 - drawnHeight * (DIGIT_TOP + DIGIT_BOTTOM) / (2 * LINE_UNITS);
         dc.setColor(_lowPower ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left, top, TIME_FONT, hours, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(drawnLeft, drawnTop, _timeFont, hours, Graphics.TEXT_JUSTIFY_LEFT);
         dc.setColor(_lowPower ? Graphics.COLOR_DK_GRAY : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left + hoursWidth + gap, top, TIME_FONT, minutes, Graphics.TEXT_JUSTIFY_LEFT);
+        dc.drawText(drawnLeft + drawnHoursWidth + drawnGap, drawnTop, _timeFont, minutes, Graphics.TEXT_JUSTIFY_LEFT);
         if (_lowPower) {
             return;
         }
@@ -167,7 +202,7 @@ class WatchFaceView extends WatchUi.WatchFace {
         var firstDigit = hour >= 10 || settings.is24Hour ? hour / 10 : hour;
         var inkLeft = left + lineHeight * DIGIT_LEFT[firstDigit] / LINE_UNITS;
         var inkRight = minutesRight - lineHeight * DIGIT_RIGHT[clock.min % 10] / LINE_UNITS;
-        var rowGap = h * 10 / 100;
+        var rowGap = h * ROW_GAP / 100;
         for (var i = 0; i < _widgets.size(); i++) {
             var widget = _widgets[i];
             var corner = _corners[i];

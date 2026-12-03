@@ -14,7 +14,12 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
   the hours, right widgets end at the last inked pixel of the minutes, one row
   above and one below. The ink comes from a per-digit table of the time
   font's side bearings and digit height (taken from Yantramanav-Regular.ttf in
-  `~/.Garmin/ConnectIQ/Fonts/`); redo it if `TIME_FONT` changes. `source/Settings.mc`: settings and the on-watch settings menu.
+  `~/.Garmin/ConnectIQ/Fonts/`); redo it if `TIME_FONT` changes. The layout
+  uses `TIME_FONT`, but the time is drawn `TIME_SCALE` % larger in the same
+  typeface as a vector font (`Graphics.getVectorFont`, face
+  `YantramanavRegular`, size measured in `onLayout`), so it sticks out beyond
+  the widgets. `TIME_GAP` and `ROW_GAP` are the other tuning constants.
+  `source/Settings.mc`: settings and the on-watch settings menu.
   `source/WatchFaceApp.mc`: app entry (`WatchFaceApp`).
 - `manifest.xml`: watch face, product `venu3` only, `minApiLevel` 4.0.0,
   languages eng/deu.
