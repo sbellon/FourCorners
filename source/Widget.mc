@@ -25,12 +25,14 @@ class Widget {
         return "--";
     }
 
-    // Draws icon and text side by side, the pair centered on x, vertically centered on y.
-    function draw(dc as Dc, x as Number, y as Number, font as FontDefinition, color as ColorType) as Void {
+    // Draws icon and text side by side, vertically centered on y: starting at x,
+    // or with alignRight ending at x.
+    function draw(dc as Dc, x as Number, y as Number, alignRight as Boolean, font as FontDefinition,
+                  color as ColorType) as Void {
         var icon = icon();
         var text = text();
         var iconWidth = icon.getWidth();
-        var left = x - (iconWidth + ICON_GAP + dc.getTextWidthInPixels(text, font)) / 2;
+        var left = alignRight ? x - (iconWidth + ICON_GAP + dc.getTextWidthInPixels(text, font)) : x;
         dc.drawBitmap(left, y - icon.getHeight() / 2, icon);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(left + iconWidth + ICON_GAP, y, font, text,

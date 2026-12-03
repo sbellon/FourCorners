@@ -9,8 +9,12 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 
 - `source/WatchFaceView.mc`: the face; `onUpdate(dc)` draws everything.
   `source/Widget.mc`: the widgets (icon + text: date, heart rate, steps,
-  battery); the view keeps the enabled ones in a list with a slot (position,
-  font) each. `source/Settings.mc`: settings and the on-watch settings menu.
+  battery); the view keeps the enabled ones in a list with a corner each.
+  Corners are around the time: left widgets start at the first inked pixel of
+  the hours, right widgets end at the last inked pixel of the minutes, one row
+  above and one below. The ink comes from a per-digit table of the time
+  font's side bearings and digit height (taken from Yantramanav-Regular.ttf in
+  `~/.Garmin/ConnectIQ/Fonts/`); redo it if `TIME_FONT` changes. `source/Settings.mc`: settings and the on-watch settings menu.
   `source/WatchFaceApp.mc`: app entry (`WatchFaceApp`).
 - `manifest.xml`: watch face, product `venu3` only, `minApiLevel` 4.0.0,
   languages eng/deu.
@@ -37,7 +41,10 @@ without warnings, and `./wf load` shows no runtime error. `monkeydo` (used by
 `load`) never exits on its own: it stays attached and prints `System.println`
 output and runtime errors. In scripts, run it with `timeout` and redirect to a
 file (a pipe loses the output when `timeout` kills it); exit code 124 and no
-`Error:` lines means the face is running.
+`Error:` lines means the face is running. The output is not reliable: some
+runs print nothing although the face runs and draws (seen after using
+*Trigger App Settings*), so missing output proves nothing; ask the user to
+look.
 
 ## Toolchain facts
 

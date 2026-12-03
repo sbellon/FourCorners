@@ -18,15 +18,37 @@ import Toybox.WatchUi;
 class WatchFaceView extends WatchUi.WatchFace {
     private const ICON_GAP = 8;
 
+    private const TIME_FONT = Graphics.FONT_NUMBER_THAI_HOT;
+    private const WIDGET_FONT = Graphics.FONT_SMALL;
+
+    // Where the digits of TIME_FONT (Yantramanav Regular on the Venu 3) are
+    // inked within their text box, in font units, from the font file: a line is
+    // LINE_UNITS high, the digits span DIGIT_TOP to DIGIT_BOTTOM from its top,
+    // and digit d leaves DIGIT_LEFT[d] / DIGIT_RIGHT[d] blank at its sides. The
+    // time is centered and the widgets aligned on the ink, not on the box.
+    private const LINE_UNITS = 2656;
+    private const DIGIT_TOP = 595;
+    private const DIGIT_BOTTOM = 1944;
+    private const DIGIT_LEFT = [102, 167, 87, 90, 50, 141, 118, 69, 92, 74] as Array<Number>;
+    private const DIGIT_RIGHT = [103, 425, 82, 121, 43, 98, 67, 82, 93, 116] as Array<Number>;
+
+    // Widget corners around the time: left ones start where the hours start,
+    // right ones end where the minutes end; one row above, one below the time.
+    private enum Corner {
+        TOP_LEFT,
+        TOP_RIGHT,
+        BOTTOM_LEFT,
+        BOTTOM_RIGHT,
+    }
+
     private var _lowPower as Boolean = false;
 
     private var _bluetoothOffIcon as BitmapResource;
     private var _dndIcon as BitmapResource;
 
-    // The enabled widgets and where they go, in the same order: [x, y] in % of
-    // the screen size (the widget is centered on that point) and the font.
+    // The enabled widgets and their corners, in the same order.
     private var _widgets as Array<Widget> = [] as Array<Widget>;
-    private var _slots as Array<[Number, Number, FontDefinition]> = [] as Array<[Number, Number, FontDefinition]>;
+    private var _corners as Array<Corner> = [] as Array<Corner>;
 
     function initialize() {
         WatchFace.initialize();
@@ -43,18 +65,18 @@ class WatchFaceView extends WatchUi.WatchFace {
     function applySettings() as Void {
         Complications.unsubscribeFromAllUpdates();
         _widgets = [] as Array<Widget>;
-        _slots = [] as Array<[Number, Number, FontDefinition]>;
+        _corners = [] as Array<Corner>;
         if (Settings.isEnabled("ShowDate")) {
-            addWidget(new DateWidget(loadIcon(Rez.Drawables.CalendarIcon)), [50, 24, Graphics.FONT_MEDIUM]);
+            addWidget(new DateWidget(loadIcon(Rez.Drawables.CalendarIcon)), TOP_RIGHT);
         }
         if (Settings.isEnabled("ShowHeartRate")) {
             addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon),
                                              Complications.COMPLICATION_TYPE_HEART_RATE),
-                      [30, 70, Graphics.FONT_SMALL]);
+                      BOTTOM_LEFT);
         }
         if (Settings.isEnabled("ShowSteps")) {
             addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Complications.COMPLICATION_TYPE_STEPS),
-                      [70, 70, Graphics.FONT_SMALL]);
+                      TOP_LEFT);
         }
         if (Settings.isEnabled("ShowBattery")) {
             // As many levels as the icon set has (Lucide 4, Tabler/Phosphor 5, Material 8).
@@ -65,13 +87,13 @@ class WatchFaceView extends WatchUi.WatchFace {
             }
             addWidget(new BatteryWidget(batteryIcons, loadIcon(Rez.Drawables.BatteryChargingIcon),
                                         loadIcon(Rez.Drawables.BatteryAlertIcon)),
-                      [50, 82, Graphics.FONT_SMALL]);
+                      BOTTOM_RIGHT);
         }
     }
 
-    private function addWidget(widget as Widget, slot as [Number, Number, FontDefinition]) as Void {
+    private function addWidget(widget as Widget, corner as Corner) as Void {
         _widgets.add(widget);
-        _slots.add(slot);
+        _corners.add(corner);
     }
 
     private function loadIcon(id as ResourceId) as BitmapResource {
@@ -110,16 +132,19 @@ class WatchFaceView extends WatchUi.WatchFace {
         }
         var hours = hour.format(settings.is24Hour ? "%02d" : "%d");
         var minutes = clock.min.format("%02d");
-        var font = Graphics.FONT_NUMBER_THAI_HOT;
         // A gap rather than a space: the number fonts need not have a space glyph.
         var gap = w * 4 / 100;
-        var hoursWidth = dc.getTextWidthInPixels(hours, font);
-        var left = cx - (hoursWidth + gap + dc.getTextWidthInPixels(minutes, font)) / 2;
-        var justify = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+        var hoursWidth = dc.getTextWidthInPixels(hours, TIME_FONT);
+        var timeWidth = hoursWidth + gap + dc.getTextWidthInPixels(minutes, TIME_FONT);
+        var left = cx - timeWidth / 2;
+        var minutesRight = left + timeWidth;
+        // Box top such that the digits' ink is vertically centered.
+        var lineHeight = dc.getFontHeight(TIME_FONT);
+        var top = h / 2 - lineHeight * (DIGIT_TOP + DIGIT_BOTTOM) / (2 * LINE_UNITS);
         dc.setColor(_lowPower ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left, h / 2, font, hours, justify);
+        dc.drawText(left, top, TIME_FONT, hours, Graphics.TEXT_JUSTIFY_LEFT);
         dc.setColor(_lowPower ? Graphics.COLOR_DK_GRAY : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(left + hoursWidth + gap, h / 2, font, minutes, justify);
+        dc.drawText(left + hoursWidth + gap, top, TIME_FONT, minutes, Graphics.TEXT_JUSTIFY_LEFT);
         if (_lowPower) {
             return;
         }
@@ -134,9 +159,21 @@ class WatchFaceView extends WatchUi.WatchFace {
         }
         drawIconRow(dc, status, cx, h * 9 / 100);
 
+        // Widgets around the time, aligned on the ink of the first hours digit
+        // and the last minutes digit; the rows keep a gap to the digits.
+        var firstDigit = hour >= 10 || settings.is24Hour ? hour / 10 : hour;
+        var inkLeft = left + lineHeight * DIGIT_LEFT[firstDigit] / LINE_UNITS;
+        var inkRight = minutesRight - lineHeight * DIGIT_RIGHT[clock.min % 10] / LINE_UNITS;
+        var rowGap = h * 4 / 100;
         for (var i = 0; i < _widgets.size(); i++) {
-            var slot = _slots[i];
-            _widgets[i].draw(dc, w * slot[0] / 100, h * slot[1] / 100, slot[2], Graphics.COLOR_LT_GRAY);
+            var widget = _widgets[i];
+            var corner = _corners[i];
+            var halfHeight = widget.icon().getHeight() / 2;
+            var y = corner == TOP_LEFT || corner == TOP_RIGHT
+                ? top + lineHeight * DIGIT_TOP / LINE_UNITS - rowGap - halfHeight
+                : top + lineHeight * DIGIT_BOTTOM / LINE_UNITS + rowGap + halfHeight;
+            var alignRight = corner == TOP_RIGHT || corner == BOTTOM_RIGHT;
+            widget.draw(dc, alignRight ? inkRight : inkLeft, y, alignRight, WIDGET_FONT, Graphics.COLOR_LT_GRAY);
         }
     }
 
