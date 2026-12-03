@@ -158,7 +158,8 @@ offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
 - Low-power (always-on) mode, between `onEnterSleep()` and `onExitSleep()`,
   draws only a dimmed time: AMOLED burn-in protection limits lit pixels.
 - Bitmaps are loaded once in `initialize()`; mind the memory limit when adding
-  more.
+  more. Baseline (2026-12-03, all widgets, Material icons without palette):
+  17.6 of 123.8 kB in the simulator's status bar.
 - Heart rate, steps and battery come from the watch's built-in complications
   (`Toybox.Complications`, permission `ComplicationSubscriber`): the widgets
   subscribe and keep the last value sent; a change doesn't trigger a redraw.

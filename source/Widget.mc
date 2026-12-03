@@ -92,10 +92,10 @@ class ComplicationWidget extends Widget {
 }
 
 // Battery charge in percent; the icon shows the level, charging, or an alert
-// below 10 %. The icon is red below 10 %, green from 90 %, yellow in between.
+// below 10 %. The icon is red below 10 %, yellow below 50 %, green from there.
 class BatteryWidget extends ComplicationWidget {
     private const ALERT_BELOW = 10;
-    private const FULL_FROM = 90;
+    private const GREEN_FROM = 50;
 
     // Level icons from empty to full (as many as the icon set has).
     private var _levelIcons as Array<BitmapResource>;
@@ -132,7 +132,7 @@ class BatteryWidget extends ComplicationWidget {
             return null;
         } else if (charge < ALERT_BELOW) {
             return Graphics.COLOR_RED;
-        } else if (charge >= FULL_FROM) {
+        } else if (charge >= GREEN_FROM) {
             return Graphics.COLOR_GREEN;
         }
         return Graphics.COLOR_YELLOW;
