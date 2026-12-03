@@ -1,0 +1,77 @@
+#!/bin/bash
+# Build the watch face and run it in the Connect IQ simulator.
+#
+# Usage: ./wf [COMMAND] [DEVICE]
+#   run     build, start the simulator if needed, load the face (default)
+#   build   compile bin/<name>.prg
+#   sim     start the simulator if it isn't running yet
+#   load    load the last build into the running simulator
+#   clean   remove bin/
+#   DEVICE  simulator device ID (default: venu3); must be installed with the SDK manager
+#
+# The SDK is the one selected in the SDK manager (~/.Garmin/ConnectIQ/current-sdk.cfg).
+# Builds are signed with ~/.Garmin/ConnectIQ/developer_key.der, created on first use.
+set -euo pipefail
+
+cd "$(dirname "$(readlink -f "$0")")"
+cmd=${1:-run}
+device=${2:-venu3}
+name=$(basename "$PWD")
+prg=bin/$name.prg
+settings=bin/$name-settings.json
+
+ciq=$HOME/.Garmin/ConnectIQ
+sdk=$(cat "$ciq/current-sdk.cfg")
+sdkbin=${sdk%/}/bin
+key=$ciq/developer_key.der
+
+ensure_key() {
+    [ -f "$key" ] && return
+    echo "creating developer key $key"
+    local pem=${key%.der}.pem
+    (umask 077 && openssl genrsa -out "$pem" 4096 2>/dev/null)
+    (umask 077 && openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt -in "$pem" -out "$key")
+}
+
+build() {
+    ensure_key
+    mkdir -p bin
+    "$sdkbin/monkeyc" -d "$device" -f monkey.jungle -o "$prg" -y "$key" -w
+}
+
+sim_running() {
+    (exec 3<>/dev/tcp/127.0.0.1/1234) 2>/dev/null
+}
+
+sim() {
+    sim_running && return
+    echo "starting simulator ..."
+    (cd "$sdkbin" && setsid ./simulator >/dev/null 2>&1 &)
+    for _ in $(seq 60); do
+        sim_running && return
+        sleep 0.5
+    done
+    echo "simulator did not come up; run $sdkbin/simulator by hand to see why" >&2
+    exit 1
+}
+
+load() {
+    [ -f "$prg" ] || { echo "no build yet; run ./wf build" >&2; exit 1; }
+    local extra=()
+    if [ -f "$settings" ]; then
+        local upper
+        upper=$(basename "$prg" .prg | tr '[:lower:]' '[:upper:]')
+        extra=(-a "$settings:GARMIN/Settings/$upper-settings.json")
+    fi
+    echo "loading $prg on $device (Ctrl+C detaches; the simulator keeps running)"
+    "$sdkbin/monkeydo" "$prg" "$device" "${extra[@]}"
+}
+
+case $cmd in
+    run) build && sim && load ;;
+    build) build ;;
+    sim) sim ;;
+    load) load ;;
+    clean) rm -rf bin ;;
+    *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
