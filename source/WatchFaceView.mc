@@ -49,6 +49,7 @@ class WatchFaceView extends WatchUi.WatchFace {
     // The enabled widgets and their corners, in the same order.
     private var _widgets as Array<Widget> = [] as Array<Widget>;
     private var _corners as Array<Corner> = [] as Array<Corner>;
+    private var _colorIcons as Boolean = true;
 
     function initialize() {
         WatchFace.initialize();
@@ -66,16 +67,18 @@ class WatchFaceView extends WatchUi.WatchFace {
         Complications.unsubscribeFromAllUpdates();
         _widgets = [] as Array<Widget>;
         _corners = [] as Array<Corner>;
+        _colorIcons = Settings.isEnabled("ColorIcons");
         if (Settings.isEnabled("ShowDate")) {
-            addWidget(new DateWidget(loadIcon(Rez.Drawables.CalendarIcon)), TOP_RIGHT);
+            addWidget(new DateWidget(loadIcon(Rez.Drawables.CalendarIcon), Graphics.COLOR_BLUE), TOP_RIGHT);
         }
         if (Settings.isEnabled("ShowHeartRate")) {
-            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon),
+            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon), Graphics.COLOR_RED,
                                              Complications.COMPLICATION_TYPE_HEART_RATE),
                       BOTTOM_LEFT);
         }
         if (Settings.isEnabled("ShowSteps")) {
-            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Complications.COMPLICATION_TYPE_STEPS),
+            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Graphics.COLOR_GREEN,
+                                             Complications.COMPLICATION_TYPE_STEPS),
                       BOTTOM_RIGHT);
         }
         if (Settings.isEnabled("ShowBattery")) {
@@ -173,7 +176,8 @@ class WatchFaceView extends WatchUi.WatchFace {
                 ? top + lineHeight * DIGIT_TOP / LINE_UNITS - rowGap - halfHeight
                 : top + lineHeight * DIGIT_BOTTOM / LINE_UNITS + rowGap + halfHeight;
             var alignRight = corner == TOP_RIGHT || corner == BOTTOM_RIGHT;
-            widget.draw(dc, alignRight ? inkRight : inkLeft, y, alignRight, WIDGET_FONT, Graphics.COLOR_LT_GRAY);
+            widget.draw(dc, alignRight ? inkRight : inkLeft, y, alignRight, WIDGET_FONT, Graphics.COLOR_LT_GRAY,
+                        _colorIcons);
         }
     }
 

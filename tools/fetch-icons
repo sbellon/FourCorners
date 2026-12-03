@@ -6,8 +6,9 @@ drawables.xml, IconSet.mc (the set's icon series, see icons.tsv), the set's
 licence, and icons/<set>.jungle, which adds that folder to the resource and
 source paths (see ./wf, ICONS=<set>).
 
-The SVGs are colored here, at download time: the resource compiler turns
-"currentColor" into black and the watch can't recolor bitmaps.
+The SVGs are colored here, at download time, because the resource compiler
+turns "currentColor" into black. Keep them white: the face tints them when
+drawing.
 
 Usage: tools/fetch-icons [--color '#RRGGBB'] [--size PERCENT]
 """
@@ -90,8 +91,11 @@ def main():
                 sys.exit(f'{name}: only IDs with "#" may list several icons: {rid}')
             for one_rid, icon in zip(rids, icons):
                 (out / f'{one_rid}.svg').write_text(colorize(fetch(icon_url.format(icon)), args.color))
+                # No dithering: it makes thin outlines look dotted. No automatic
+                # palette: the face tints the icons, and tinting refuses palettes.
                 drawables.append(f'    <bitmap id="{one_rid}" filename="{one_rid}.svg" '
-                                 f'scaleX="{args.size}%" scaleY="{args.size}%" dithering="none"/>')
+                                 f'scaleX="{args.size}%" scaleY="{args.size}%" dithering="none" '
+                                 f'automaticPalette="false"/>')
         (out / 'drawables.xml').write_text('<drawables>\n' + '\n'.join(drawables) + '\n</drawables>\n')
         (out / 'IconSet.mc').write_text(icon_set_source(name, series))
         (out / 'LICENSE').write_text(fetch(licence_url))

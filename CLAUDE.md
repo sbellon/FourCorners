@@ -125,9 +125,13 @@ offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
 - Every row must exist in all four sets. Check names against the package file
   lists (`https://data.jsdelivr.com/v1/packages/npm/<pkg>@<version>?structure=flat`)
   before adding a row.
-- Colors are baked in when downloading (`--color`, default white): the
-  resource compiler renders `currentColor` as black, and bitmaps can't be
-  recolored at runtime. For runtime colors, use an icon font or draw shapes.
+- Colors are baked in when downloading (`--color`, default white), because
+  the resource compiler renders `currentColor` as black. Keep them white: the
+  face tints them at runtime with `dc.drawBitmap2(..., {:tintColor => c})`
+  (API 4.2.1, Venu 3 supported), each widget with its own color
+  (`Widget.iconColor()`; the battery's depends on the charge). Tinting needs
+  `automaticPalette="false"` (set by `fetch-icons`): with the default
+  palette, `drawBitmap2` throws "Source must not use a color palette".
 - `dithering="none"` is set because the default Floyd–Steinberg dithering
   makes thin outlines look dotted. Size: `--size` in % of the screen (default 8,
   i.e. 36 px on the Venu 3).

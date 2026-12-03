@@ -4,7 +4,7 @@ A minimal digital Connect IQ watch face for the Garmin Venu 3 (454×454 AMOLED):
 time (following the watch's 12/24-hour setting), date (in the watch's language),
 heart rate, steps, battery and status icons (phone not connected, do not
 disturb). Date, heart rate, steps and battery can each be switched off in the
-face's settings menu on the watch. In low-power (always-on) mode it shows only a
+face's settings menu on the watch, and so can the icons' colors. In low-power (always-on) mode it shows only a
 dimmed time.
 
 ## Develop
@@ -49,8 +49,8 @@ The battery icon is a series: each set has its own number of levels (Lucide 4,
 Tabler and Phosphor 5, Material 8), listed comma-separated in the `Battery#Icon`
 row; the face shows the level closest to the current charge.
 
-The color is fixed at download time (the watch can't recolor bitmaps; the
-resource compiler would turn the sets' `currentColor` into black):
+The icons are downloaded in white (the resource compiler would turn the sets'
+`currentColor` into black); the face tints them when drawing:
 
 ```sh
 tools/fetch-icons --color '#FFFFFF' --size 8   # defaults: white, 8 % of the screen

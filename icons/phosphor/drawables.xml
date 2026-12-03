@@ -1,17 +1,17 @@
 <drawables>
-    <bitmap id="HeartIcon" filename="HeartIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="StepsIcon" filename="StepsIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="CalendarIcon" filename="CalendarIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="Battery0Icon" filename="Battery0Icon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="Battery1Icon" filename="Battery1Icon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="Battery2Icon" filename="Battery2Icon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="Battery3Icon" filename="Battery3Icon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="Battery4Icon" filename="Battery4Icon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="BatteryChargingIcon" filename="BatteryChargingIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="BatteryAlertIcon" filename="BatteryAlertIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="BluetoothIcon" filename="BluetoothIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="BluetoothOffIcon" filename="BluetoothOffIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="GpsIcon" filename="GpsIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="DndIcon" filename="DndIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
-    <bitmap id="SleepIcon" filename="SleepIcon.svg" scaleX="8%" scaleY="8%" dithering="none"/>
+    <bitmap id="HeartIcon" filename="HeartIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="StepsIcon" filename="StepsIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="CalendarIcon" filename="CalendarIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery0Icon" filename="Battery0Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery1Icon" filename="Battery1Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery2Icon" filename="Battery2Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery3Icon" filename="Battery3Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery4Icon" filename="Battery4Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BatteryChargingIcon" filename="BatteryChargingIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BatteryAlertIcon" filename="BatteryAlertIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BluetoothIcon" filename="BluetoothIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BluetoothOffIcon" filename="BluetoothOffIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="GpsIcon" filename="GpsIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="DndIcon" filename="DndIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="SleepIcon" filename="SleepIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
 </drawables>

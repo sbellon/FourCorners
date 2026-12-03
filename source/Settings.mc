@@ -2,17 +2,19 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
-// The face's settings: for now one switch per widget. They are app properties
+// The face's settings: one switch per widget, and one for colored icons. They
+// are app properties
 // (defaults in resources/settings/properties.xml), changed on the watch with
 // the menu below, which the watch offers in its watch-face menu.
 module Settings {
-    // Widget switches: property ID and menu label.
-    function widgetSwitches() as Array<[String, ResourceId]> {
+    // The switches in menu order: property ID and menu label.
+    function switches() as Array<[String, ResourceId]> {
         return [
             ["ShowDate", Rez.Strings.Date],
             ["ShowHeartRate", Rez.Strings.HeartRate],
             ["ShowSteps", Rez.Strings.Steps],
             ["ShowBattery", Rez.Strings.Battery],
+            ["ColorIcons", Rez.Strings.ColorIcons],
         ] as Array<[String, ResourceId]>;
     }
 
@@ -24,7 +26,7 @@ module Settings {
 class SettingsMenu extends WatchUi.Menu2 {
     function initialize() {
         Menu2.initialize({:title => Rez.Strings.SettingsTitle});
-        var switches = Settings.widgetSwitches();
+        var switches = Settings.switches();
         for (var i = 0; i < switches.size(); i++) {
             var id = switches[i][0];
             addItem(new WatchUi.ToggleMenuItem(switches[i][1], null, id, Settings.isEnabled(id), null));
