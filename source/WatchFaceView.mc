@@ -106,7 +106,7 @@ class WatchFaceView extends WatchUi.WatchFace {
                       BOTTOM_LEFT);
         }
         if (Settings.isEnabled("ShowSteps")) {
-            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Graphics.COLOR_GREEN,
+            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Graphics.COLOR_PURPLE,
                                              Complications.COMPLICATION_TYPE_STEPS),
                       BOTTOM_RIGHT);
         }
