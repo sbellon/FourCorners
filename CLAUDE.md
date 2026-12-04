@@ -9,7 +9,12 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 
 - `source/WatchFaceView.mc`: the face; `onUpdate(dc)` draws everything.
   `source/Widget.mc`: the widgets (icon + text: date, heart rate, steps,
-  battery); the view keeps the enabled ones in a list with a corner each.
+  battery). `source/WidgetCatalog.mc`: every widget kind a corner can show,
+  with a stable number (stored in the corner settings `TopLeft`, `TopRight`,
+  `BottomLeft`, `BottomRight`; 0 = off), menu label and constructor. A new
+  widget needs only a catalog entry and its strings; the menu and the face
+  take it from there. The view keeps the corners' widgets in a list with a
+  corner each (the index in `Settings.corners()`).
   The time (Titillium Web, see Fonts) is laid out on its ink (from the
   generated `source/FontMetrics.mc`): the gap between hours and minutes
   (`TIME_GAP`) stays centered, the hours' ink ending `TIME_GAP/2` left of the
@@ -105,6 +110,10 @@ healthy:
   `AppBase.getSettingsView()` returns the `Menu2` in `source/Settings.mc`,
   which the watch offers in its watch-face menu. Each change calls
   `WatchFaceApp.onSettingsChanged()`, which has the view recreate its widgets.
+  Corner entries open a second `Menu2` (`WidgetPicker`) listing "Off" and the
+  catalog; the choice is stored and shown as the entry's sub-label. The same
+  widget may be in several corners (each subscribes; `onComplicationChanged`
+  updates all of them). Not yet tested in the simulator.
   Storing and applying is verified in the simulator; opening the menu there
   and on the watch is not yet. There is no `settings.xml` (the Garmin Connect
   form), so `monkeyc` writes no `bin/<name>-settings.json`; if one is added,

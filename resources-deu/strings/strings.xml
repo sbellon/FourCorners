@@ -5,6 +5,11 @@
     <string id="HeartRate">Herzfrequenz</string>
     <string id="Steps">Schritte</string>
     <string id="Battery">Akku</string>
+    <string id="Off">Aus</string>
+    <string id="TopLeft">Oben links</string>
+    <string id="TopRight">Oben rechts</string>
+    <string id="BottomLeft">Unten links</string>
+    <string id="BottomRight">Unten rechts</string>
     <string id="ColorIcons">Farbige Symbole</string>
     <string id="BoldHours">Fette Stunden</string>
 </strings>

@@ -3,11 +3,10 @@
 A minimal digital Connect IQ watch face for the Garmin Venu 3 (454×454 AMOLED):
 time (following the watch's 12/24-hour setting), date (in the watch's language),
 heart rate, steps, battery and status icons (phone not connected, do not
-disturb). Date, heart rate, steps and battery can each be switched off in the
-face's settings menu on the watch, and so can the icons' colors and the bold
-hours. A long press
-on a widget opens the watch's own screen for it. In low-power (always-on) mode it shows only a
-dimmed time.
+disturb). In the face's settings menu on the watch you pick which widget each
+of the four corners shows (or none), and switch the icons' colors and the
+bold hours. A long press on a widget opens the watch's own screen for it. In
+low-power (always-on) mode it shows only a dimmed time.
 
 ## Develop
 

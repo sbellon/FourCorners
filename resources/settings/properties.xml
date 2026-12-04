@@ -1,10 +1,12 @@
 <resources>
     <!-- Settings, changed on the watch in the face's settings menu (source/Settings.mc). -->
     <properties>
-        <property id="ShowDate" type="boolean">true</property>
-        <property id="ShowHeartRate" type="boolean">true</property>
-        <property id="ShowSteps" type="boolean">true</property>
-        <property id="ShowBattery" type="boolean">true</property>
+        <!-- The widget of each corner: a kind number from source/WidgetCatalog.mc
+             (0 off, 1 battery, 2 date, 3 heart rate, 4 steps). -->
+        <property id="TopLeft" type="number">1</property>
+        <property id="TopRight" type="number">2</property>
+        <property id="BottomLeft" type="number">3</property>
+        <property id="BottomRight" type="number">4</property>
         <property id="ColorIcons" type="boolean">true</property>
         <property id="BoldHours" type="boolean">true</property>
     </properties>

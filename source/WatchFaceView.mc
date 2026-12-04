@@ -4,9 +4,9 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-// A minimal digital watch face: status icons, time, and widgets (icon + value)
-// for date, heart rate, steps and battery, each of which can be switched off
-// in the settings menu (Settings.mc).
+// A minimal digital watch face: status icons, time, and four widgets (icon +
+// value) around it; which widget each corner shows is chosen in the settings
+// menu (Settings.mc) from WidgetCatalog.
 //
 // onUpdate() redraws the whole face: once a second for a few seconds after the
 // wrist is raised, otherwise once a minute. In low-power (always-on) mode only
@@ -19,23 +19,18 @@ class WatchFaceView extends WatchUi.WatchFace {
     private const ICON_GAP = 8;
 
 
-    // Widget corners around the time: one row above, one below; the icons on
-    // the outside, at fixed places over the hours and the minutes.
-    private enum Corner {
-        TOP_LEFT,
-        TOP_RIGHT,
-        BOTTOM_LEFT,
-        BOTTOM_RIGHT,
-    }
-
     private var _lowPower as Boolean = false;
 
     private var _bluetoothOffIcon as BitmapResource;
     private var _dndIcon as BitmapResource;
 
-    // The enabled widgets and their corners, in the same order.
+    // The widgets and their corners, in the same order. Corners are around the
+    // time, one row above and one below, the icons on the outside at fixed
+    // places over the hours and the minutes. A corner is its index in
+    // Settings.corners(): 0 and 1 the top row, 2 and 3 the bottom one, even
+    // ones left, odd ones right.
     private var _widgets as Array<Widget> = [] as Array<Widget>;
-    private var _corners as Array<Corner> = [] as Array<Corner>;
+    private var _corners as Array<Number> = [] as Array<Number>;
     private var _colorIcons as Boolean = true;
 
     // Titillium Web, rendered as bitmap fonts by tools/fetch-font (with their
@@ -66,45 +61,24 @@ class WatchFaceView extends WatchUi.WatchFace {
         applySettings();
     }
 
-    // Creates the enabled widgets. Switched-off widgets are not created at all,
-    // so their icons aren't loaded and their complications not subscribed to.
+    // Creates the corners' widgets. Unused ones are not created at all, so
+    // their icons aren't loaded and their complications not subscribed to.
     function applySettings() as Void {
         Complications.unsubscribeFromAllUpdates();
         _widgets = [] as Array<Widget>;
-        _corners = [] as Array<Corner>;
+        _corners = [] as Array<Number>;
         _colorIcons = Settings.isEnabled("ColorIcons");
         // The bold font is only loaded when used.
         _boldHours = Settings.isEnabled("BoldHours");
         _hoursFont = _boldHours ? WatchUi.loadResource(Rez.Fonts.TimeBold) as FontResource : _minutesFont;
-        if (Settings.isEnabled("ShowDate")) {
-            addWidget(new DateWidget(loadIcon(Rez.Drawables.CalendarIcon), Graphics.COLOR_BLUE), TOP_RIGHT);
-        }
-        if (Settings.isEnabled("ShowHeartRate")) {
-            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon), Graphics.COLOR_RED,
-                                             Complications.COMPLICATION_TYPE_HEART_RATE),
-                      BOTTOM_LEFT);
-        }
-        if (Settings.isEnabled("ShowSteps")) {
-            addWidget(new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Graphics.COLOR_PURPLE,
-                                             Complications.COMPLICATION_TYPE_STEPS),
-                      BOTTOM_RIGHT);
-        }
-        if (Settings.isEnabled("ShowBattery")) {
-            // As many levels as the icon set has (Lucide 4, Tabler/Phosphor 5, Material 8).
-            var batteryIds = IconSet.batteryIcons();
-            var batteryIcons = [] as Array<BitmapResource>;
-            for (var i = 0; i < batteryIds.size(); i++) {
-                batteryIcons.add(loadIcon(batteryIds[i]));
+        var corners = Settings.corners();
+        for (var corner = 0; corner < corners.size(); corner++) {
+            var widget = WidgetCatalog.create(Settings.widgetKind(corners[corner][0]));
+            if (widget != null) {
+                _widgets.add(widget);
+                _corners.add(corner);
             }
-            addWidget(new BatteryWidget(batteryIcons, loadIcon(Rez.Drawables.BatteryChargingIcon),
-                                        loadIcon(Rez.Drawables.BatteryAlertIcon)),
-                      TOP_LEFT);
         }
-    }
-
-    private function addWidget(widget as Widget, corner as Corner) as Void {
-        _widgets.add(widget);
-        _corners.add(corner);
     }
 
     private function loadIcon(id as ResourceId) as BitmapResource {
@@ -125,13 +99,14 @@ class WatchFaceView extends WatchUi.WatchFace {
         return null;
     }
 
-    // A subscribed complication has a new value: the widget keeps it until the
-    // next regular redraw (no extra redraw, to save battery).
+    // A subscribed complication has a new value: the widgets showing it keep it
+    // until the next regular redraw (no extra redraw, to save battery). The
+    // same widget may be in several corners.
     function onComplicationChanged(id as Complications.Id) as Void {
         for (var i = 0; i < _widgets.size(); i++) {
             var widget = _widgets[i];
-            if (widget instanceof ComplicationWidget && widget.update(id)) {
-                return;
+            if (widget instanceof ComplicationWidget) {
+                widget.update(id);
             }
         }
     }
@@ -198,10 +173,10 @@ class WatchFaceView extends WatchUi.WatchFace {
             var widget = _widgets[i];
             var corner = _corners[i];
             var halfHeight = widget.icon().getHeight() / 2;
-            var y = corner == TOP_LEFT || corner == TOP_RIGHT
+            var y = corner < 2
                 ? top + FontMetrics.TIME_INK_TOP - rowGap - halfHeight
                 : top + FontMetrics.TIME_INK_BOTTOM + rowGap + halfHeight;
-            var right = corner == TOP_RIGHT || corner == BOTTOM_RIGHT;
+            var right = corner % 2 == 1;
             widget.draw(dc, right ? rightIconX : leftIconX, y, right, _textFont, Graphics.COLOR_LT_GRAY, _colorIcons);
         }
     }
