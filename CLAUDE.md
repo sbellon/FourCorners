@@ -34,7 +34,10 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
   and `BATTERY` did nothing (there is no other battery complication). The
   date widget uses `CALENDAR_EVENTS` for the long press only, which opens
   the calendar (tested). Weather opens via `CURRENT_WEATHER` (not yet
-  tested on the watch). Notifications (`NOTIFICATION_COUNT`): shows in
+  tested on the watch). Altitude (`ALTITUDE`): the watch vibrates but
+  opens nothing (tested 2026-12-04), like `WEEKDAY_MONTHDAY`; the altitude
+  widget now uses `SEA_LEVEL_PRESSURE` for the long press (not yet tested).
+  Notifications (`NOTIFICATION_COUNT`): shows in
   the simulator; the long press is not yet tested on the watch. A plain tap (`onTap`) is
   only for watch-face config mode (API 5.1.0) and not on the Venu 3. In the
   simulator a long press (click and hold) on a widget closes the face and

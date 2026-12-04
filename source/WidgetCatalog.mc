@@ -74,7 +74,7 @@ module WidgetCatalog {
             case DATE:
                 return new DateWidget(loadIcon(Rez.Drawables.CalendarIcon), Graphics.COLOR_BLUE);
             case HEART_RATE:
-                return new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon), Graphics.COLOR_RED,
+                return new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon), Graphics.COLOR_DK_RED,
                                               Complications.COMPLICATION_TYPE_HEART_RATE, "");
             case STEPS:
                 return new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Graphics.COLOR_PURPLE,
@@ -88,10 +88,10 @@ module WidgetCatalog {
                 return new ComplicationWidget(loadIcon(Rez.Drawables.CaloriesIcon), Graphics.COLOR_YELLOW,
                                               Complications.COMPLICATION_TYPE_CALORIES, "");
             case FLOORS:
-                return new ComplicationWidget(loadIcon(Rez.Drawables.FloorsIcon), 0xAAAA00,
+                return new ComplicationWidget(loadIcon(Rez.Drawables.FloorsIcon), Graphics.COLOR_PINK,
                                               Complications.COMPLICATION_TYPE_FLOORS_CLIMBED, "");
             case PULSE_OX:
-                return new ComplicationWidget(loadIcon(Rez.Drawables.PulseOxIcon), Graphics.COLOR_PINK,
+                return new ComplicationWidget(loadIcon(Rez.Drawables.PulseOxIcon), Graphics.COLOR_DK_RED,
                                               Complications.COMPLICATION_TYPE_PULSE_OX, "%");
             case RESPIRATION:
                 return new ComplicationWidget(loadIcon(Rez.Drawables.RespirationIcon), 0x55FFFF,
@@ -102,7 +102,7 @@ module WidgetCatalog {
                 return new ComplicationWidget(loadIcon(Rez.Drawables.StressIcon), 0xFF8800,
                                               Complications.COMPLICATION_TYPE_STRESS, "");
             case BODY_BATTERY:
-                return new ComplicationWidget(loadIcon(Rez.Drawables.BodyBatteryIcon), 0x00CC99,
+                return new ComplicationWidget(loadIcon(Rez.Drawables.BodyBatteryIcon), Graphics.COLOR_BLUE,
                                               Complications.COMPLICATION_TYPE_BODY_BATTERY, "");
         }
         return null;
