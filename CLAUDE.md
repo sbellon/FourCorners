@@ -113,7 +113,7 @@ healthy:
   Corner entries open a second `Menu2` (`WidgetPicker`) listing "Off" and the
   catalog; the choice is stored and shown as the entry's sub-label. The same
   widget may be in several corners (each subscribes; `onComplicationChanged`
-  updates all of them). Not yet tested in the simulator.
+  updates all of them). Works in the simulator; not yet tested on the watch.
   Storing and applying is verified in the simulator; opening the menu there
   and on the watch is not yet. There is no `settings.xml` (the Garmin Connect
   form), so `monkeyc` writes no `bin/<name>-settings.json`; if one is added,
