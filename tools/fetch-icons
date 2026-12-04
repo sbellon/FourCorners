@@ -1,14 +1,29 @@
-#!/usr/bin/env python3
-"""Download the icons listed in icons/icons.tsv from all four icon sets.
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow"]
+# ///
+"""Download the icons listed in icons/icons.tsv from all four icon sets, and
+the weather icons listed in icons/weather.tsv.
 
 For each set this writes icons/<set>/ with one SVG per resource ID, a
 drawables.xml, IconSet.mc (the set's icon series, see icons.tsv), the set's
-licence, and icons/<set>.jungle, which adds that folder to the resource and
-source paths (see ./wf, ICONS=<set>).
+licence, and icons/<set>.jungle, which adds that folder and icons/weather/ to
+the resource and source paths (see ./wf, ICONS=<set>).
+
+The weather icons come from Weather Icons, the same for every set: icons/weather/
+gets one SVG per icon (resource ID Weather<Name>, e.g. WeatherDaySunny), a
+drawables.xml, WeatherIcons.mc (icon and color per Garmin weather condition)
+and the licence.
 
 The SVGs are colored here, at download time, because the resource compiler
 turns "currentColor" into black. Keep them white: the face tints them when
 drawing.
+
+Every icon is cropped horizontally to its ink (rendered with Inkscape, which
+must be installed, and measured with Pillow), so the face can lay out text a
+fixed distance from what is visible; the height stays the set's full box, so
+icons stay vertically aligned. The icons are then as wide as they look.
 
 Usage: tools/fetch-icons [--color '#RRGGBB'] [--size PERCENT]
 """
@@ -16,9 +31,15 @@ Usage: tools/fetch-icons [--color '#RRGGBB'] [--size PERCENT]
 import argparse
 import re
 import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
+
+from PIL import Image
+
+RENDER_SIZE = 600  # px, height of the renderings the ink is measured on
 
 CDN = 'https://cdn.jsdelivr.net/npm/'
 
@@ -33,6 +54,14 @@ SETS = {
     'material': (4, CDN + '@material-symbols/svg-400@0.49.0/outlined/{}.svg',
                  CDN + '@material-symbols/svg-400@0.49.0/LICENSE'),
 }
+
+# Weather Icons (SIL OFL 1.1; the repository has no licence file, only the
+# statement in its README): one icon by name, and the OFL text, taken from a
+# font under the same licence (Titillium Web, pinned like in tools/fetch-font).
+WEATHER_ICON = 'https://cdn.jsdelivr.net/gh/erikflowers/weather-icons@2.0.12/svg/wi-{}.svg'
+WEATHER_README = 'https://cdn.jsdelivr.net/gh/erikflowers/weather-icons@2.0.12/README.md'
+OFL = ('https://cdn.jsdelivr.net/gh/google/fonts@9e135c84ab86370cbb9f06fe4c583b6df979798a'
+       '/ofl/titilliumweb/OFL.txt')
 
 
 def fetch(url):
@@ -60,6 +89,87 @@ def icon_set_source(name, series):
     return '\n'.join(lines + ['}', ''])
 
 
+def crop_to_ink(folder, rids):
+    """Narrows the viewBox of folder/<rid>.svg to the ink's columns (one
+    Inkscape run for all), drops width and height (the viewBox gives the
+    shape); returns rid -> width / height of the cropped icon."""
+    aspects = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        # With several files, Inkscape writes each PNG next to its SVG.
+        for rid in rids:
+            shutil.copy(folder / f'{rid}.svg', tmp)
+        subprocess.run(['inkscape', '--export-type=png', f'--export-height={RENDER_SIZE}']
+                       + [f'{tmp}/{rid}.svg' for rid in rids], check=True, capture_output=True)
+        for rid in rids:
+            svg = (folder / f'{rid}.svg').read_text()
+            root = re.search(r'<svg\b[^>]*>', svg, flags=re.S).group(0)
+            x, y, width, height = map(float, re.search(r'viewBox="([^"]+)"', root).group(1).replace(',', ' ').split())
+            image = Image.open(f'{tmp}/{rid}.png').convert('RGBA')
+            box = image.getchannel('A').getbbox()
+            if box is None:
+                sys.exit(f'{folder.name}/{rid}: blank icon')
+            scale = width / image.width
+            left, right = x + box[0] * scale, x + box[2] * scale
+            new_root = re.sub(r'\s(width|height)="[^"]*"', '', root)
+            new_root = re.sub(r'viewBox="[^"]+"', f'viewBox="{left:g} {y:g} {right - left:g} {height:g}"', new_root)
+            (folder / f'{rid}.svg').write_text(svg.replace(root, new_root, 1))
+            aspects[rid] = (right - left) / height
+    return aspects
+
+
+def drawable(rid, size, aspect):
+    # No dithering: it makes thin outlines look dotted. No automatic palette:
+    # the face tints the icons, and tinting refuses palettes. Both scales are
+    # in % of the screen: the width in proportion to the cropped shape.
+    return (f'    <bitmap id="{rid}" filename="{rid}.svg" scaleX="{float(size) * aspect:.2f}%" '
+            f'scaleY="{size}%" dithering="none" automaticPalette="false"/>')
+
+
+def weather_rid(icon):
+    return 'Weather' + ''.join(part.capitalize() for part in icon.split('-'))
+
+
+def fetch_weather(icons_dir, color, size):
+    """icons/weather/ from icons/weather.tsv: rows "<code> <NAME>", day icon,
+    night icon, color, one per Garmin weather condition in code order."""
+    rows = [line.split('\t') for line in (icons_dir / 'weather.tsv').read_text().splitlines()
+            if line.strip() and not line.startswith('#')]
+    for code, row in enumerate(rows):
+        if int(row[0].split()[0]) != code:
+            sys.exit(f'weather.tsv: expected condition {code}, got {row[0]}')
+    out = icons_dir / 'weather'
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir()
+    icons = sorted({icon for row in rows for icon in row[1:3]})
+    for icon in icons:
+        (out / f'{weather_rid(icon)}.svg').write_text(colorize(fetch(WEATHER_ICON.format(icon)), color))
+    aspects = crop_to_ink(out, [weather_rid(icon) for icon in icons])
+    (out / 'drawables.xml').write_text(
+        '<drawables>\n' + '\n'.join(drawable(weather_rid(icon), size, aspects[weather_rid(icon)])
+                                     for icon in icons) + '\n</drawables>\n')
+
+    def ids(column):
+        return ', '.join(f'Rez.Drawables.{weather_rid(row[column])}' for row in rows)
+    colors = ', '.join(f'0x{row[3].strip()}' for row in rows)
+    (out / 'WeatherIcons.mc').write_text('\n'.join([
+        '// Generated by tools/fetch-icons from icons/weather.tsv; do not edit.',
+        '// Weather icons by Garmin weather condition (Weather.CONDITION_*, the index).',
+        'import Toybox.Lang;', '', 'module WeatherIcons {',
+        f'    function day() as Array<ResourceId> {{', f'        return [{ids(1)}];', '    }', '',
+        f'    function night() as Array<ResourceId> {{', f'        return [{ids(2)}];', '    }', '',
+        '    // The icons\' tint (0xRRGGBB) when icons are colored.',
+        f'    const COLORS = [{colors}] as Array<Number>;', '}', '']))
+    readme = fetch(WEATHER_README)
+    licensing = readme[readme.index('## Licensing'):].split('\n## ')[0].strip()
+    ofl = fetch(OFL)
+    (out / 'LICENSE').write_text(
+        'Weather Icons by Erik Flowers, https://erikflowers.github.io/weather-icons/\n'
+        'From the README of version 2.0.12:\n\n' + licensing + '\n\n'
+        + ofl[ofl.index('This Font Software is licensed'):])
+    print(f'weather: {len(icons)} icons for {len(rows)} conditions')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--color', default='#FFFFFF', help='icon color (default: %(default)s)')
@@ -77,7 +187,7 @@ def main():
         if out.exists():
             shutil.rmtree(out)
         out.mkdir()
-        drawables = []
+        written = []
         series = []
         for row in rows:
             rid, icons = row[0], [icon.strip() for icon in row[column].split(',')]
@@ -91,18 +201,17 @@ def main():
                 sys.exit(f'{name}: only IDs with "#" may list several icons: {rid}')
             for one_rid, icon in zip(rids, icons):
                 (out / f'{one_rid}.svg').write_text(colorize(fetch(icon_url.format(icon)), args.color))
-                # No dithering: it makes thin outlines look dotted. No automatic
-                # palette: the face tints the icons, and tinting refuses palettes.
-                drawables.append(f'    <bitmap id="{one_rid}" filename="{one_rid}.svg" '
-                                 f'scaleX="{args.size}%" scaleY="{args.size}%" dithering="none" '
-                                 f'automaticPalette="false"/>')
+                written.append(one_rid)
+        aspects = crop_to_ink(out, written)
+        drawables = [drawable(rid, args.size, aspects[rid]) for rid in written]
         (out / 'drawables.xml').write_text('<drawables>\n' + '\n'.join(drawables) + '\n</drawables>\n')
         (out / 'IconSet.mc').write_text(icon_set_source(name, series))
         (out / 'LICENSE').write_text(fetch(licence_url))
         # Paths in a jungle file are relative to the jungle file's own folder.
         (icons_dir / f'{name}.jungle').write_text(
-            f'base.resourcePath = ../resources;{name}\nbase.sourcePath = ../source;{name}\n')
+            f'base.resourcePath = ../resources;{name};weather\nbase.sourcePath = ../source;{name};weather\n')
         print(f'{name}: {len(drawables)} icons')
+    fetch_weather(icons_dir, args.color, args.size)
 
 
 if __name__ == '__main__':

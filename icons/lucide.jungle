@@ -1,2 +1,2 @@
-base.resourcePath = ../resources;lucide
-base.sourcePath = ../source;lucide
+base.resourcePath = ../resources;lucide;weather
+base.sourcePath = ../source;lucide;weather

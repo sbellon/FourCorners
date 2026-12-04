@@ -10,8 +10,9 @@ repository) and writes to resources/fonts/:
 
 - TimeBold / TimeRegular: the time's digits 0-9 (hours bold, minutes
   regular), --time-height pixels high.
-- Text: Regular with ASCII and the Latin-1 letters (weekday names in Western
-  languages), --text-height pixels digit height, for the widgets.
+- Text: Regular with ASCII, the degree sign and the Latin-1 letters (weekday
+  names in Western languages), --text-height pixels digit height, for the
+  widgets.
 - for each a .fnt (BMFont text format) and its PNG page, antialiased, as an
   8-bit grayscale page (the face colors them with dc.setColor). Watches can't
   load TTF files; the resource compiler only takes bitmap fonts, rendered at
@@ -19,7 +20,9 @@ repository) and writes to resources/fonts/:
 - fonts.xml (the font resources) and OFL.txt (the fonts' licence).
 
 and source/FontMetrics.mc: where the digits' ink lies within the text box, in
-pixels, so the face can center text on its ink and align widgets on it.
+pixels, so the face can center text on its ink and align widgets on it, and
+the blank columns beside every character of Text, so widget text can be
+placed a fixed distance from its icon's ink.
 
 Usage: tools/fetch-font [--time-height PIXELS] [--text-height PIXELS]
 """
@@ -35,8 +38,9 @@ FONTS = ('https://cdn.jsdelivr.net/gh/google/fonts@9e135c84ab86370cbb9f06fe4c583
          '/ofl/titilliumweb/')
 WEIGHTS = {'Bold': 'TitilliumWeb-Bold.ttf', 'Regular': 'TitilliumWeb-Regular.ttf'}
 DIGITS = '0123456789'
-# ASCII and the Latin-1 letters (À-ÿ); Titillium has no Cyrillic, Greek etc.
-TEXT_CHARS = ''.join(map(chr, range(32, 127))) + ''.join(map(chr, range(192, 256)))
+# ASCII, the degree sign (temperatures) and the Latin-1 letters (À-ÿ);
+# Titillium has no Cyrillic, Greek etc.
+TEXT_CHARS = ''.join(map(chr, range(32, 127))) + '°' + ''.join(map(chr, range(192, 256)))
 SPACING = 2       # px between glyphs on the PNG page
 PAGE_WIDTH = 512  # px; glyphs wrap into rows
 
@@ -68,9 +72,9 @@ def font_size(ttf, digit_height):
 
 
 def render(ttf, size, name, chars, out):
-    """Writes <name>.fnt and <name>_0.png; returns the digits' ink metrics:
-    digit -> (blank columns left, blank columns right, ink top, ink bottom),
-    the rows counted from the top of the text box."""
+    """Writes <name>.fnt and <name>_0.png; returns the ink metrics of every
+    character: char -> (blank columns left, blank columns right, ink top, ink
+    bottom), the rows counted from the top of the text box."""
     font = ImageFont.truetype(io.BytesIO(ttf), size)
     ascent, descent = font.getmetrics()
     glyphs = []
@@ -100,8 +104,7 @@ def render(ttf, size, name, chars, out):
         page.paste(image, (px, py))
         lines.append(f'char id={ord(char)} x={px} y={py} width={image.width} height={image.height} '
                      f'xoffset={xoffset} yoffset={yoffset} xadvance={xadvance} page=0 chnl=15')
-        if char in DIGITS:
-            metrics[char] = (xoffset, xadvance - xoffset - image.width, yoffset, yoffset + image.height)
+        metrics[char] = (xoffset, xadvance - xoffset - image.width, yoffset, yoffset + image.height)
     page.save(out / f'{name}_0.png')
     (out / f'{name}.fnt').write_text('\n'.join([
         f'info face="{name}" size={size} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 '
@@ -117,7 +120,7 @@ def render(ttf, size, name, chars, out):
 def metrics_source(time, text):
     """Monkey C module with the digits' ink positions."""
     def span(*fonts):
-        return (min(m[2] for f in fonts for m in f.values()), max(m[3] for f in fonts for m in f.values()))
+        return (min(f[d][2] for f in fonts for d in DIGITS), max(f[d][3] for f in fonts for d in DIGITS))
 
     time_top, time_bottom = span(*time.values())
     text_top, text_bottom = span(text)
@@ -134,6 +137,27 @@ def metrics_source(time, text):
             lines.append(f'    const TIME_{weight.upper()}_{side} = [{values}] as Array<Number>;')
     lines += ['', '    // Text (the digits; capitals reach about as high).',
               f'    const TEXT_INK_TOP = {text_top};', f'    const TEXT_INK_BOTTOM = {text_bottom};']
+    # Blank columns beside every character of Text, in TEXT_CHARS order, and
+    # the index of a character code in them (contiguous ranges of codes).
+    codes = [ord(c) for c in TEXT_CHARS]
+    ranges, start = [], 0
+    for i in range(1, len(codes) + 1):
+        if i == len(codes) or codes[i] != codes[i - 1] + 1:
+            ranges.append((codes[start], codes[i - 1], start))
+            start = i
+    lines += ['', '    // Text: the blank columns left and right of each character, at the',
+              '    // index textIndex() gives for its code.']
+    for side, index in (('LEFT', 0), ('RIGHT', 1)):
+        values = [str(text[c][index]) for c in TEXT_CHARS]
+        rows = [', '.join(values[i:i + 20]) for i in range(0, len(values), 20)]
+        lines.append(f'    const TEXT_{side} = [')
+        lines += [f'        {row},' for row in rows]
+        lines.append('    ] as Array<Number>;')
+    lines += ['', '    // The index of a character in TEXT_LEFT/TEXT_RIGHT, or -1 if Text lacks it.',
+              '    function textIndex(char as Char) as Number {', '        var code = char.toNumber();']
+    for first, last, offset in ranges:
+        lines += [f'        if (code >= {first} && code <= {last}) {{', f'            return code - {first - offset};', '        }']
+    lines += ['        return -1;', '    }']
     return '\n'.join(lines + ['}', ''])
 
 

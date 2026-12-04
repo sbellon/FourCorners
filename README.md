@@ -60,7 +60,10 @@ Tabler and Phosphor 5, Material 8), listed comma-separated in the `Battery#Icon`
 row; the face shows the level closest to the current charge.
 
 The icons are downloaded in white (the resource compiler would turn the sets'
-`currentColor` into black); the face tints them when drawing:
+`currentColor` into black); the face tints them when drawing. They are cropped
+to their visible width, so the gap to the text is the same for every icon;
+for that `tools/fetch-icons` needs [uv](https://docs.astral.sh/uv/) and
+[Inkscape](https://inkscape.org/):
 
 ```sh
 tools/fetch-icons --color '#FFFFFF' --size 8   # defaults: white, 8 % of the screen
@@ -68,6 +71,12 @@ tools/fetch-icons --color '#FFFFFF' --size 8   # defaults: white, 8 % of the scr
 
 To add an icon, add a row to `icons/icons.tsv` with its name in all four sets
 and run `tools/fetch-icons` again.
+
+The weather widget's icons come from
+[Weather Icons](https://erikflowers.github.io/weather-icons/) (SIL OFL 1.1),
+the same for every set: `icons/weather.tsv` maps each of Garmin's 54 weather
+conditions to the closest icon by day and by night, and to its color.
+`tools/fetch-icons` downloads them into `icons/weather/`.
 
 ## Install on the watch
 

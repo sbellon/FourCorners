@@ -16,7 +16,8 @@ import Toybox.WatchUi;
 // The icons come from the icon set chosen at build time (icons/, ICONS=... ./wf);
 // every set provides the same resource IDs.
 class WatchFaceView extends WatchUi.WatchFace {
-    private const ICON_GAP = 8;
+    // Between the status icons' ink (the icons are cropped to their ink).
+    private const ICON_GAP = 14;
 
 
     private var _lowPower as Boolean = false;
@@ -104,10 +105,7 @@ class WatchFaceView extends WatchUi.WatchFace {
     // same widget may be in several corners.
     function onComplicationChanged(id as Complications.Id) as Void {
         for (var i = 0; i < _widgets.size(); i++) {
-            var widget = _widgets[i];
-            if (widget instanceof ComplicationWidget) {
-                widget.update(id);
-            }
+            _widgets[i].update(id);
         }
     }
 

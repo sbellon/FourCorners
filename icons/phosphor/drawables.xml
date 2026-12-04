@@ -1,18 +1,18 @@
 <drawables>
-    <bitmap id="HeartIcon" filename="HeartIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="StepsIcon" filename="StepsIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="CalendarIcon" filename="CalendarIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="NotificationsIcon" filename="NotificationsIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="Battery0Icon" filename="Battery0Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="Battery1Icon" filename="Battery1Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="Battery2Icon" filename="Battery2Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="Battery3Icon" filename="Battery3Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="Battery4Icon" filename="Battery4Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="BatteryChargingIcon" filename="BatteryChargingIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="BatteryAlertIcon" filename="BatteryAlertIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="BluetoothIcon" filename="BluetoothIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="BluetoothOffIcon" filename="BluetoothOffIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="GpsIcon" filename="GpsIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="DndIcon" filename="DndIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
-    <bitmap id="SleepIcon" filename="SleepIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="HeartIcon" filename="HeartIcon.svg" scaleX="7.01%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="StepsIcon" filename="StepsIcon.svg" scaleX="6.01%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="CalendarIcon" filename="CalendarIcon.svg" scaleX="6.00%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="NotificationsIcon" filename="NotificationsIcon.svg" scaleX="6.51%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery0Icon" filename="Battery0Icon.svg" scaleX="7.76%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery1Icon" filename="Battery1Icon.svg" scaleX="7.76%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery2Icon" filename="Battery2Icon.svg" scaleX="7.76%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery3Icon" filename="Battery3Icon.svg" scaleX="7.76%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="Battery4Icon" filename="Battery4Icon.svg" scaleX="7.76%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BatteryChargingIcon" filename="BatteryChargingIcon.svg" scaleX="7.76%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BatteryAlertIcon" filename="BatteryAlertIcon.svg" scaleX="7.76%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BluetoothIcon" filename="BluetoothIcon.svg" scaleX="4.51%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BluetoothOffIcon" filename="BluetoothOffIcon.svg" scaleX="5.52%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="GpsIcon" filename="GpsIcon.svg" scaleX="7.52%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="DndIcon" filename="DndIcon.svg" scaleX="5.85%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="SleepIcon" filename="SleepIcon.svg" scaleX="6.39%" scaleY="8%" dithering="none" automaticPalette="false"/>
 </drawables>

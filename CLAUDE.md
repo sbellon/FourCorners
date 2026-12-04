@@ -31,8 +31,9 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
   steps open their screens; `WEEKDAY_MONTHDAY` (date) only vibrated briefly
   and `BATTERY` did nothing (there is no other battery complication). The
   date widget uses `CALENDAR_EVENTS` for the long press only, which opens
-  the calendar (tested). Notifications (`NOTIFICATION_COUNT`): not yet
-  tested on the watch. A plain tap (`onTap`) is
+  the calendar (tested). Weather opens via `CURRENT_WEATHER` (not yet
+  tested on the watch). Notifications (`NOTIFICATION_COUNT`): shows in
+  the simulator; the long press is not yet tested on the watch. A plain tap (`onTap`) is
   only for watch-face config mode (API 5.1.0) and not on the Venu 3. In the
   simulator a long press (click and hold) on a widget closes the face and
   leaves the whole screen empty, with no error: the simulator has none of
@@ -149,8 +150,8 @@ object file`, or, after fixing only the libraries, a segfault in
 
 All text is Titillium Web (SIL OFL, `resources/fonts/OFL.txt`): the time's
 hours Bold and minutes Regular (`TimeBold`, `TimeRegular`: digits only,
-115 px digit height), the widgets' text Regular (`Text`: ASCII and the
-Latin-1 letters, 30 px digit height, about the size of the watch's
+115 px digit height), the widgets' text Regular (`Text`: ASCII, `°` and
+the Latin-1 letters, 30 px digit height, about the size of the watch's
 `FONT_SMALL`). Watches can't load TTF files; the resource compiler only takes
 bitmap fonts in BMFont format (`.fnt` text + PNG page), rendered at one fixed
 size. `tools/fetch-font` (a `uv run --script` with Pillow) downloads both
@@ -208,7 +209,20 @@ offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
   palette, `drawBitmap2` throws "Source must not use a color palette".
 - `dithering="none"` is set because the default Floyd–Steinberg dithering
   makes thin outlines look dotted. Size: `--size` in % of the screen (default 8,
-  i.e. 36 px on the Venu 3).
+  i.e. 36 px on the Venu 3) for the height.
+- Every icon is cropped horizontally to its ink: `fetch-icons` (a
+  `uv run --script` with Pillow, and Inkscape for rendering) renders the
+  colored SVGs, narrows the `viewBox` to the inked columns and drops
+  `width`/`height`; the height stays the set's full box, so icons stay
+  vertically aligned. `scaleX` is then `--size` times the cropped aspect
+  (fractional percentages work); without it the compiler would stretch the
+  icon to `scaleY`'s size. Before, the sets' own margins differed (Material
+  battery 1.5 px per side at 36 px, heart 3, calendar 4.5; weather sun 5.2,
+  moon 9.5) and the gap to the text looked uneven. `Widget.ICON_GAP` (12)
+  is therefore ink to ink: the text's blank side comes from
+  `FontMetrics.TEXT_LEFT`/`TEXT_RIGHT` (every character of `Text`, looked up
+  with `FontMetrics.textIndex()`; "°" has 6 px each side, digits about 2).
+  The status icons' `ICON_GAP` in the view (14) is ink to ink as well.
 - Icon series: an ID with `#` (`Battery#Icon`) lists several icons per set,
   lowest level first, and the number may differ per set. `fetch-icons` creates
   `Battery0Icon`, `Battery1Icon`, ... and `IconSet.batteryIcons()` in
@@ -220,9 +234,23 @@ offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
 - Steps use footprints in all sets (Tabler: `footsteps`).
 - `BluetoothOffIcon` shows while the phone is not connected. `GpsIcon`,
   `SleepIcon` and `BluetoothIcon` are available but not used (yet).
+- Weather icons: Weather Icons 2.0.12 (Erik Flowers, SIL OFL 1.1; jsDelivr
+  `gh/erikflowers/weather-icons`), in `icons/weather/` for every set (each
+  set's jungle adds that folder). `icons/weather.tsv` has one row per
+  `Weather.CONDITION_*` code (0–53, in order; `fetch-icons` checks it): the
+  closest icon by day and by night (names without `wi-`) and the tint.
+  `fetch-icons` writes `Weather<Name>` drawables and `WeatherIcons.mc`
+  (`day()`, `night()`, `COLORS`, indexed by code). The set has no intensity
+  levels: light/heavy rain map to `sprinkle`/`rain-wind`, showers and snow
+  share one icon each. The icons are filled shapes and fill almost the whole
+  30×30 canvas (day variants reach the edges), so the canvas is not cropped.
+  The repository has no licence file; `LICENSE` is the README's statement
+  plus the OFL text (taken from Titillium's `OFL.txt`).
 - To look at icons, render them off-screen, e.g.
   `inkscape icon.svg --export-type=png --export-width=48 --export-background=black
   --export-background-opacity=1 --export-filename=out.png` (no `rsvg-convert` here).
+  Inkscape writes the PNG next to each SVG when given several files and
+  then accepts no `--export-filename`.
 
 ## Watch-face behavior to keep
 
@@ -237,6 +265,17 @@ offline; don't edit them by hand, change `icons.tsv` or the script and rerun it.
 - Heart rate, steps and battery come from the watch's built-in complications
   (`Toybox.Complications`, permission `ComplicationSubscriber`): the widgets
   subscribe and keep the last value sent; a change doesn't trigger a redraw.
+  The weather widget uses four: `CURRENT_WEATHER` (the condition code),
+  `CURRENT_TEMPERATURE` (always °C; converted per
+  `DeviceSettings.temperatureUnits`), `SUNRISE` and `SUNSET` (seconds since
+  midnight, for the day/night icon). It loads only the icon shown.
+  Sunrise and sunset follow the watch's position, not the weather's
+  observation position: in the simulator that is *Simulation → Set
+  Position*, by default somewhere in the central US (sunrise 14:19 in UTC+1
+  in December), so it shows night icons in a European morning until the
+  position is set. The weather itself is set in *Simulation → Set Weather*. The
+  weather data is whatever the watch has (synced from the phone: Garmin
+  Connect, or with Gadgetbridge a weather app feeding it).
   The date is formatted by `DateWidget` itself, because the date
   complications have fixed formats. The simulator sends values (and change
   notifications several times a second); steps stay at 0 there.

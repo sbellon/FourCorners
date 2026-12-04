@@ -1,2 +1,2 @@
-base.resourcePath = ../resources;phosphor
-base.sourcePath = ../source;phosphor
+base.resourcePath = ../resources;phosphor;weather
+base.sourcePath = ../source;phosphor;weather

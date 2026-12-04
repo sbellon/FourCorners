@@ -1,2 +1,2 @@
-base.resourcePath = ../resources;tabler
-base.sourcePath = ../source;tabler
+base.resourcePath = ../resources;tabler;weather
+base.sourcePath = ../source;tabler;weather

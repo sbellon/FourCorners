@@ -1,0 +1,61 @@
+# Garmin weather condition	day icon	night icon	color
+#
+# One row per Weather.CONDITION_* code (the value of the CURRENT_WEATHER
+# complication), in code order: the closest icon from Weather Icons
+# (https://erikflowers.github.io/weather-icons/, without the "wi-" prefix) by
+# day and by night, and the icon's tint (RRGGBB) when icons are colored.
+# tools/fetch-icons downloads them into icons/weather/ for every icon set.
+0 CLEAR	day-sunny	night-clear	FFFF00
+1 PARTLY_CLOUDY	day-cloudy	night-alt-cloudy	FFFF00
+2 MOSTLY_CLOUDY	cloud	cloud	CCCCCC
+3 RAIN	rain	rain	00AAFF
+4 SNOW	snow	snow	FFFFFF
+5 WINDY	strong-wind	strong-wind	888888
+6 THUNDERSTORMS	thunderstorm	thunderstorm	FF5500
+7 WINTRY_MIX	rain-mix	rain-mix	AAFFFF
+8 FOG	fog	fog	888888
+9 HAZY	day-haze	night-fog	888888
+10 HAIL	hail	hail	AAFFFF
+11 SCATTERED_SHOWERS	day-showers	night-alt-showers	00AAFF
+12 SCATTERED_THUNDERSTORMS	day-thunderstorm	night-alt-thunderstorm	FF5500
+13 UNKNOWN_PRECIPITATION	raindrops	raindrops	00AAFF
+14 LIGHT_RAIN	sprinkle	sprinkle	00AAFF
+15 HEAVY_RAIN	rain-wind	rain-wind	00AAFF
+16 LIGHT_SNOW	snow	snow	FFFFFF
+17 HEAVY_SNOW	snow-wind	snow-wind	FFFFFF
+18 LIGHT_RAIN_SNOW	rain-mix	rain-mix	AAFFFF
+19 HEAVY_RAIN_SNOW	rain-mix	rain-mix	AAFFFF
+20 CLOUDY	cloudy	cloudy	CCCCCC
+21 RAIN_SNOW	rain-mix	rain-mix	AAFFFF
+22 PARTLY_CLEAR	day-cloudy-high	night-cloudy-high	FFFF00
+23 MOSTLY_CLEAR	day-sunny-overcast	night-partly-cloudy	FFFF00
+24 LIGHT_SHOWERS	showers	showers	00AAFF
+25 SHOWERS	showers	showers	00AAFF
+26 HEAVY_SHOWERS	showers	showers	00AAFF
+27 CHANCE_OF_SHOWERS	day-showers	night-alt-showers	00AAFF
+28 CHANCE_OF_THUNDERSTORMS	day-thunderstorm	night-alt-thunderstorm	FF5500
+29 MIST	fog	fog	888888
+30 DUST	dust	dust	AA5500
+31 DRIZZLE	sprinkle	sprinkle	00AAFF
+32 TORNADO	tornado	tornado	FF0000
+33 SMOKE	smoke	smoke	888888
+34 ICE	snowflake-cold	snowflake-cold	FFFFFF
+35 SAND	dust	dust	AA5500
+36 SQUALL	cloudy-gusts	cloudy-gusts	888888
+37 SANDSTORM	sandstorm	sandstorm	AA5500
+38 VOLCANIC_ASH	volcano	volcano	888888
+39 HAZE	day-haze	night-fog	888888
+40 FAIR	day-sunny	night-clear	FFFF00
+41 HURRICANE	hurricane	hurricane	FF0000
+42 TROPICAL_STORM	hurricane	hurricane	FF0000
+43 CHANCE_OF_SNOW	day-snow	night-alt-snow	FFFFFF
+44 CHANCE_OF_RAIN_SNOW	day-rain-mix	night-alt-rain-mix	AAFFFF
+45 CLOUDY_CHANCE_OF_RAIN	day-rain	night-alt-rain	00AAFF
+46 CLOUDY_CHANCE_OF_SNOW	day-snow	night-alt-snow	FFFFFF
+47 CLOUDY_CHANCE_OF_RAIN_SNOW	day-rain-mix	night-alt-rain-mix	AAFFFF
+48 FLURRIES	snow	snow	FFFFFF
+49 FREEZING_RAIN	sleet	sleet	AAFFFF
+50 SLEET	sleet	sleet	AAFFFF
+51 ICE_SNOW	sleet	sleet	FFFFFF
+52 THIN_CLOUDS	day-cloudy-high	night-cloudy-high	FFFF00
+53 UNKNOWN	na	na	FFFFFF

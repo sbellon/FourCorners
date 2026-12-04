@@ -16,4 +16,42 @@ module FontMetrics {
     // Text (the digits; capitals reach about as high).
     const TEXT_INK_TOP = 19;
     const TEXT_INK_BOTTOM = 51;
+
+    // Text: the blank columns left and right of each character, at the
+    // index textIndex() gives for its code.
+    const TEXT_LEFT = [
+        0, 4, 3, 1, 3, 1, 2, 3, 2, 1, 2, 2, 1, 3, 3, 1, 2, 5, 3, 2,
+        2, 3, 2, 3, 1, 2, 3, 2, 3, 3, 4, 2, 2, 1, 4, 3, 4, 4, 4, 3,
+        4, 4, 1, 4, 4, 4, 4, 3, 4, 3, 4, 2, 1, 4, 1, 1, 0, 0, 2, 3,
+        1, 2, 2, 4, 0, 2, 3, 2, 2, 2, 1, 2, 3, 3, -3, 3, 3, 3, 3, 2,
+        3, 2, 3, 2, 1, 3, 1, 1, 1, 1, 2, 1, 3, 2, 2, 6, 1, 1, 1, 1,
+        1, 1, 0, 3, 4, 4, 4, 4, -1, 0, -2, -1, 1, 4, 3, 3, 3, 3, 3, 3,
+        3, 4, 4, 4, 4, 0, 4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+        -3, 1, -2, -1, 2, 3, 2, 2, 2, 2, 2, 5, 2, 3, 3, 3, 3, 1, 3, 1,
+    ] as Array<Number>;
+    const TEXT_RIGHT = [
+        10, 3, 2, 1, 3, 2, 0, 2, 2, 2, 2, 3, 2, 3, 3, 1, 2, 7, 3, 4,
+        2, 2, 2, 3, 2, 2, 3, 3, 3, 3, 2, 1, 2, 0, 2, 1, 2, 1, 1, 2,
+        3, 3, 3, 0, 0, 3, 3, 2, 1, 2, 1, 2, 0, 2, 1, 1, 1, 0, 2, 1,
+        1, 2, 3, 5, -1, 0, 2, 2, 3, 2, 1, 1, 3, 3, 3, 0, 3, 3, 3, 2,
+        2, 3, 0, 1, 0, 2, 0, 1, 1, 0, 2, 1, 3, 0, 3, 6, 0, 0, 0, 0,
+        0, 0, 2, 1, 1, 1, 1, 1, 1, -1, -2, -1, 2, 3, 2, 2, 2, 2, 2, 3,
+        2, 2, 2, 2, 2, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2,
+        2, -3, -2, -1, 2, 3, 2, 2, 2, 2, 2, 6, 2, 2, 2, 2, 2, 0, 2, 0,
+    ] as Array<Number>;
+
+    // The index of a character in TEXT_LEFT/TEXT_RIGHT, or -1 if Text lacks it.
+    function textIndex(char as Char) as Number {
+        var code = char.toNumber();
+        if (code >= 32 && code <= 126) {
+            return code - 32;
+        }
+        if (code >= 176 && code <= 176) {
+            return code - 81;
+        }
+        if (code >= 192 && code <= 255) {
+            return code - 96;
+        }
+        return -1;
+    }
 }

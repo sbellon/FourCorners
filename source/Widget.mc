@@ -1,6 +1,7 @@
 import Toybox.Complications;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
@@ -11,7 +12,9 @@ import Toybox.WatchUi;
 // is shared. The icons are white bitmaps, tinted when drawn (drawBitmap2,
 // API 4.2.1).
 class Widget {
-    private const ICON_GAP = 8;
+    // Between the icon's ink and the text's ink (the icons are cropped to
+    // their ink, the text's blank sides come from FontMetrics).
+    private const ICON_GAP = 12;
     // Extra margin around the drawn widget that still counts as a touch on it.
     private const TOUCH_MARGIN = 10;
 
@@ -43,6 +46,12 @@ class Widget {
         return null;
     }
 
+    // A subscribed complication has a new value: takes it if the widget uses
+    // that complication, and tells whether it did.
+    function update(id as Complications.Id) as Boolean {
+        return false;
+    }
+
     // Whether the point lies on the widget as last drawn (with TOUCH_MARGIN).
     function contains(x as Number, y as Number) as Boolean {
         var b = _bounds;
@@ -61,17 +70,32 @@ class Widget {
         var iconWidth = icon.getWidth();
         var textWidth = dc.getTextWidthInPixels(text, font);
         var iconLeft = x - iconWidth / 2;
-        var textLeft = textBefore ? iconLeft - ICON_GAP - textWidth : iconLeft + iconWidth + ICON_GAP;
+        // The text's ink starts ICON_GAP after the icon, or ends ICON_GAP before it.
+        var chars = text.toCharArray();
+        var textLeft = textBefore
+            ? iconLeft - ICON_GAP - textWidth + blankSide(chars, FontMetrics.TEXT_RIGHT, chars.size() - 1)
+            : iconLeft + iconWidth + ICON_GAP - blankSide(chars, FontMetrics.TEXT_LEFT, 0);
         var left = textBefore ? textLeft : iconLeft;
+        var right = textBefore ? iconLeft + iconWidth : textLeft + textWidth;
         var inkHeight = FontMetrics.TEXT_INK_BOTTOM - FontMetrics.TEXT_INK_TOP;
         var halfHeight = (icon.getHeight() > inkHeight ? icon.getHeight() : inkHeight) / 2;
-        _bounds = [left, y - halfHeight, left + iconWidth + ICON_GAP + textWidth, y + halfHeight];
+        _bounds = [left, y - halfHeight, right, y + halfHeight];
         var iconColor = colorIcons ? iconColor() : null;
         dc.drawBitmap2(iconLeft, y - icon.getHeight() / 2, icon,
                        iconColor != null ? {:tintColor => iconColor} : null);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         dc.drawText(textLeft, y - (FontMetrics.TEXT_INK_TOP + FontMetrics.TEXT_INK_BOTTOM) / 2,
                     font, text, Graphics.TEXT_JUSTIFY_LEFT);
+    }
+
+    // The blank columns on one side (FontMetrics.TEXT_LEFT or TEXT_RIGHT) of
+    // chars[i]; 0 if there is no such character or the font lacks it.
+    private function blankSide(chars as Array<Char>, side as Array<Number>, i as Number) as Number {
+        if (i < 0 || i >= chars.size()) {
+            return 0;
+        }
+        var index = FontMetrics.textIndex(chars[i]);
+        return index >= 0 ? side[index] : 0;
     }
 }
 
@@ -197,5 +221,111 @@ class DateWidget extends Widget {
             _day = today;
         }
         return _text;
+    }
+}
+
+// The current weather: an icon for the condition (by day or by night, see
+// icons/weather.tsv) and the temperature in the watch's unit. Four
+// complications: the condition, the temperature, and sunrise and sunset to
+// tell day from night. Only the icon shown is loaded; a new one when the
+// condition or day/night changes. A long press opens the weather.
+class WeatherWidget extends Widget {
+    private var _condition as Complications.Id;
+    private var _temperature as Complications.Id;
+    private var _sunrise as Complications.Id;
+    private var _sunset as Complications.Id;
+    // The complications' last values (null until known).
+    private var _values as Array<Complications.Value or Null> = [null, null, null, null];
+    // The loaded icon's condition, times 2, plus 1 by night; -1 for none.
+    private var _iconKey as Number = -1;
+
+    function initialize() {
+        Widget.initialize(WatchUi.loadResource(Rez.Drawables.WeatherNa) as BitmapResource, null);
+        _condition = new Complications.Id(Complications.COMPLICATION_TYPE_CURRENT_WEATHER);
+        _temperature = new Complications.Id(Complications.COMPLICATION_TYPE_CURRENT_TEMPERATURE);
+        _sunrise = new Complications.Id(Complications.COMPLICATION_TYPE_SUNRISE);
+        _sunset = new Complications.Id(Complications.COMPLICATION_TYPE_SUNSET);
+        var ids = ids();
+        for (var i = 0; i < ids.size(); i++) {
+            try {
+                _values[i] = Complications.getComplication(ids[i]).value;
+                Complications.subscribeToUpdates(ids[i]);
+            } catch (e) {
+                // Not available on this watch: that value stays unknown.
+                System.println("weather complication " + i + ": " + e.getErrorMessage());
+            }
+        }
+    }
+
+    private function ids() as Array<Complications.Id> {
+        return [_condition, _temperature, _sunrise, _sunset];
+    }
+
+    function complication() as Complications.Id? {
+        return _condition;
+    }
+
+    function update(id as Complications.Id) as Boolean {
+        var ids = ids();
+        for (var i = 0; i < ids.size(); i++) {
+            if (ids[i].equals(id)) {
+                _values[i] = Complications.getComplication(id).value;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The known condition (Weather.CONDITION_*), or null.
+    private function condition() as Number? {
+        var condition = _values[0];
+        return condition instanceof Number && condition >= 0 && condition < WeatherIcons.COLORS.size()
+            ? condition : null;
+    }
+
+    // Night: before sunrise or after sunset (seconds since midnight); day if
+    // either is unknown.
+    private function isNight() as Boolean {
+        var sunrise = _values[2];
+        var sunset = _values[3];
+        if (!(sunrise instanceof Number) || !(sunset instanceof Number)) {
+            return false;
+        }
+        var clock = System.getClockTime();
+        var now = clock.hour * 3600 + clock.min * 60 + clock.sec;
+        return now < sunrise || now >= sunset;
+    }
+
+    function icon() as BitmapResource {
+        var condition = condition();
+        if (condition == null) {
+            return _icon;
+        }
+        var night = isNight();
+        var key = condition * 2 + (night ? 1 : 0);
+        if (key != _iconKey) {
+            var ids = night ? WeatherIcons.night() : WeatherIcons.day();
+            _icon = WatchUi.loadResource(ids[condition]) as BitmapResource;
+            _iconKey = key;
+        }
+        return _icon;
+    }
+
+    function iconColor() as ColorType? {
+        var condition = condition();
+        return condition != null ? WeatherIcons.COLORS[condition] : null;
+    }
+
+    // The temperature (sent in degrees Celsius) in the watch's unit, e.g. "12°".
+    function text() as String {
+        var celsius = _values[1];
+        if (!(celsius instanceof Number || celsius instanceof Float)) {
+            return "--";
+        }
+        var degrees = celsius.toFloat();
+        if (System.getDeviceSettings().temperatureUnits == System.UNIT_STATUTE) {
+            degrees = degrees * 9 / 5 + 32;
+        }
+        return Math.round(degrees).toNumber().format("%d") + "°";
     }
 }
