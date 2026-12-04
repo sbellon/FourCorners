@@ -16,7 +16,6 @@ low-power (always-on) mode it shows only a dimmed time.
 ./wf build    # only compile bin/venu3-watchface.prg
 ./wf load     # load the last build into the running simulator
 ./wf run fr965   # same for another device (must be installed in the SDK manager)
-ICONS=lucide ./wf   # build with another icon set
 ```
 
 `monkeydo` stays attached and shows `System.println()` output; Ctrl+C detaches.
@@ -43,24 +42,16 @@ font covers Western European languages only (ASCII and Latin-1 letters).
 
 ## Icons
 
-The icons come from one of four open-source sets, chosen at build time with
-`ICONS=material|tabler|lucide|phosphor` (default: material):
+The icons are [Material Symbols](https://fonts.google.com/icons) (outlined,
+Apache 2.0). `icons/icons.tsv` maps each resource ID the code uses
+(`Rez.Drawables.HeartIcon` and so on) to the icon's Material name;
+`tools/fetch-icons` downloads them into `icons/material/`, together with the
+licence.
 
-- [Tabler Icons](https://tabler.io/icons) (MIT)
-- [Lucide](https://lucide.dev) (ISC)
-- [Phosphor](https://phosphoricons.com) (MIT)
-- [Material Symbols](https://fonts.google.com/icons) (Apache 2.0)
+The battery icon is a series: its 8 levels are listed comma-separated in the
+`Battery#Icon` row; the face shows the level closest to the current charge.
 
-`icons/icons.tsv` maps each resource ID the code uses (`Rez.Drawables.HeartIcon`
-and so on) to the icon's name in every set, so the code is the same for all
-four. `tools/fetch-icons` downloads them into `icons/<set>/`, together with the
-set's licence, and writes `icons/<set>.jungle`, which `./wf` adds to the build.
-
-The battery icon is a series: each set has its own number of levels (Lucide 4,
-Tabler and Phosphor 5, Material 8), listed comma-separated in the `Battery#Icon`
-row; the face shows the level closest to the current charge.
-
-The icons are downloaded in white (the resource compiler would turn the sets'
+The icons are downloaded in white (the resource compiler would turn
 `currentColor` into black); the face tints them when drawing. They are cropped
 to their visible width, so the gap to the text is the same for every icon;
 for that `tools/fetch-icons` needs [uv](https://docs.astral.sh/uv/) and
@@ -70,12 +61,12 @@ for that `tools/fetch-icons` needs [uv](https://docs.astral.sh/uv/) and
 tools/fetch-icons --color '#FFFFFF' --size 8   # defaults: white, 8 % of the screen
 ```
 
-To add an icon, add a row to `icons/icons.tsv` with its name in all four sets
-and run `tools/fetch-icons` again.
+To add an icon, add a row to `icons/icons.tsv` with its Material name and run
+`tools/fetch-icons` again.
 
 The weather widget's icons come from
-[Weather Icons](https://erikflowers.github.io/weather-icons/) (SIL OFL 1.1),
-the same for every set: `icons/weather.tsv` maps each of Garmin's 54 weather
+[Weather Icons](https://erikflowers.github.io/weather-icons/) (SIL OFL 1.1):
+`icons/weather.tsv` maps each of Garmin's 54 weather
 conditions to the closest icon by day and by night, and to its color.
 `tools/fetch-icons` downloads them into `icons/weather/`.
 

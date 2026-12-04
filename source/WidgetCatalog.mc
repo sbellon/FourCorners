@@ -62,7 +62,7 @@ module WidgetCatalog {
     function create(kind as Number) as Widget? {
         switch (kind) {
             case BATTERY: {
-                // As many levels as the icon set has (Lucide 4, Tabler/Phosphor 5, Material 8).
+                // As many levels as icons.tsv lists (Material: 8).
                 var ids = IconSet.batteryIcons();
                 var levels = [] as Array<BitmapResource>;
                 for (var i = 0; i < ids.size(); i++) {

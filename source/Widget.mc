@@ -177,7 +177,7 @@ class BatteryWidget extends ComplicationWidget {
     private const ALERT_BELOW = 10;
     private const GREEN_FROM = 50;
 
-    // Level icons from empty to full (as many as the icon set has).
+    // Level icons from empty to full (as many as icons/icons.tsv lists).
     private var _levelIcons as Array<BitmapResource>;
     private var _chargingIcon as BitmapResource;
     private var _alertIcon as BitmapResource;

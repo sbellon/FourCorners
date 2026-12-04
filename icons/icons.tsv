@@ -1,28 +1,29 @@
-# Resource ID	Tabler (outline)	Lucide	Phosphor (regular)	Material Symbols (outlined)
+# Resource ID	Material Symbols (outlined) name
 #
-# Every row must exist in all four sets; the resource ID is what the code uses
-# (Rez.Drawables.<ID>).
+# The resource ID is what the code uses (Rez.Drawables.<ID>); the name is the
+# icon's file name in Material Symbols (https://fonts.google.com/icons, the
+# outlined style, without ".svg").
 #
-# An ID with "#" is a series of levels: each set lists its own icons, comma-
-# separated and ordered from lowest to highest; "#" becomes 0, 1, 2, ... The
-# list per set is available in code as IconSet.<name>Icons() (e.g. "Battery#Icon"
-# -> IconSet.batteryIcons()), so sets may have different numbers of levels.
-HeartIcon	heart	heart	heart	favorite
-StepsIcon	footsteps	footprints	footprints	footprint
-CalendarIcon	calendar	calendar	calendar-blank	calendar_today
-NotificationsIcon	mail	mail	envelope	mail
-CaloriesIcon	flame	flame	fire	local_fire_department
-FloorsIcon	stairs-up	stairs-arrow-up-right	steps	stairs_2
-PulseOxIcon	droplet	droplet	drop	spo2
-RespirationIcon	lungs	wind	wind	pulmonology
-AltitudeIcon	mountain	mountain	mountains	altitude
-StressIcon	brain	brain	brain	psychology
-BodyBatteryIcon	user-bolt	person-arms-spread	person-arms-spread	person_heart
-Battery#Icon	battery,battery-1,battery-2,battery-3,battery-4	battery,battery-low,battery-medium,battery-full	battery-empty,battery-low,battery-medium,battery-high,battery-full	battery_android_0,battery_android_1,battery_android_2,battery_android_3,battery_android_4,battery_android_5,battery_android_6,battery_android_full
-BatteryChargingIcon	battery-charging	battery-charging	battery-charging	battery_android_bolt
-BatteryAlertIcon	battery-exclamation	battery-warning	battery-warning	battery_android_alert
-BluetoothIcon	bluetooth	bluetooth	bluetooth	bluetooth
-BluetoothOffIcon	bluetooth-off	bluetooth-off	bluetooth-slash	bluetooth_disabled
-GpsIcon	current-location	locate-fixed	gps-fix	my_location
-DndIcon	bell-off	bell-off	bell-slash	notifications_off
-SleepIcon	moon	moon	moon	bedtime
+# An ID with "#" is a series of levels: the icons comma-separated, ordered
+# from lowest to highest; "#" becomes 0, 1, 2, ... The list is available in
+# code as IconSet.<name>Icons() (e.g. "Battery#Icon" -> IconSet.batteryIcons()),
+# so the code doesn't depend on the number of levels.
+HeartIcon	favorite
+StepsIcon	footprint
+CalendarIcon	calendar_today
+NotificationsIcon	mail
+CaloriesIcon	local_fire_department
+FloorsIcon	stairs_2
+PulseOxIcon	spo2
+RespirationIcon	pulmonology
+AltitudeIcon	altitude
+StressIcon	psychology
+BodyBatteryIcon	person_heart
+Battery#Icon	battery_android_0,battery_android_1,battery_android_2,battery_android_3,battery_android_4,battery_android_5,battery_android_6,battery_android_full
+BatteryChargingIcon	battery_android_bolt
+BatteryAlertIcon	battery_android_alert
+BluetoothIcon	bluetooth
+BluetoothOffIcon	bluetooth_disabled
+GpsIcon	my_location
+DndIcon	notifications_off
+SleepIcon	bedtime

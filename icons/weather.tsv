@@ -4,7 +4,7 @@
 # complication), in code order: the closest icon from Weather Icons
 # (https://erikflowers.github.io/weather-icons/, without the "wi-" prefix) by
 # day and by night, and the icon's tint (RRGGBB) when icons are colored.
-# tools/fetch-icons downloads them into icons/weather/ for every icon set.
+# tools/fetch-icons downloads them into icons/weather/.
 0 CLEAR	day-sunny	night-clear	FFFF00
 1 PARTLY_CLOUDY	day-cloudy	night-alt-cloudy	FFFF00
 2 MOSTLY_CLOUDY	cloud	cloud	CCCCCC

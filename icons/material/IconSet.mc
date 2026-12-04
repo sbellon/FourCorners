@@ -2,8 +2,6 @@
 import Toybox.Lang;
 
 module IconSet {
-    const NAME = "material";
-
     function batteryIcons() as Array<ResourceId> {
         return [Rez.Drawables.Battery0Icon, Rez.Drawables.Battery1Icon, Rez.Drawables.Battery2Icon, Rez.Drawables.Battery3Icon, Rez.Drawables.Battery4Icon, Rez.Drawables.Battery5Icon, Rez.Drawables.Battery6Icon, Rez.Drawables.Battery7Icon];
     }
