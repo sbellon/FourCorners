@@ -16,6 +16,7 @@ module WidgetCatalog {
         DATE = 2,
         HEART_RATE = 3,
         STEPS = 4,
+        NOTIFICATIONS = 5,
     }
 
     // The kinds in menu order (after "Off"): number and label.
@@ -25,6 +26,7 @@ module WidgetCatalog {
             [DATE, Rez.Strings.Date],
             [HEART_RATE, Rez.Strings.HeartRate],
             [STEPS, Rez.Strings.Steps],
+            [NOTIFICATIONS, Rez.Strings.Notifications],
         ] as Array<[Number, ResourceId]>;
     }
 
@@ -61,6 +63,9 @@ module WidgetCatalog {
             case STEPS:
                 return new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Graphics.COLOR_PURPLE,
                                               Complications.COMPLICATION_TYPE_STEPS);
+            case NOTIFICATIONS:
+                return new ComplicationWidget(loadIcon(Rez.Drawables.NotificationsIcon), Graphics.COLOR_ORANGE,
+                                              Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT);
         }
         return null;
     }

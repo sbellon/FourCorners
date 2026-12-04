@@ -2,7 +2,8 @@
     <!-- Settings, changed on the watch in the face's settings menu (source/Settings.mc). -->
     <properties>
         <!-- The widget of each corner: a kind number from source/WidgetCatalog.mc
-             (0 off, 1 battery, 2 date, 3 heart rate, 4 steps). -->
+             (0 off, 1 battery, 2 date, 3 heart rate, 4 steps,
+             5 notifications). -->
         <property id="TopLeft" type="number">1</property>
         <property id="TopRight" type="number">2</property>
         <property id="BottomLeft" type="number">3</property>

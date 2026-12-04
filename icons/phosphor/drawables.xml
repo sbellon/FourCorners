@@ -2,6 +2,7 @@
     <bitmap id="HeartIcon" filename="HeartIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="StepsIcon" filename="StepsIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="CalendarIcon" filename="CalendarIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="NotificationsIcon" filename="NotificationsIcon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="Battery0Icon" filename="Battery0Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="Battery1Icon" filename="Battery1Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="Battery2Icon" filename="Battery2Icon.svg" scaleX="8%" scaleY="8%" dithering="none" automaticPalette="false"/>
