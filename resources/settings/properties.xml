@@ -3,7 +3,8 @@
     <properties>
         <!-- The widget of each corner: a kind number from source/WidgetCatalog.mc
              (0 off, 1 battery, 2 date, 3 heart rate, 4 steps,
-             5 notifications, 6 weather). -->
+             5 notifications, 6 weather, 7 calories, 8 floors, 9 pulse ox,
+             10 respiration, 11 altitude, 12 stress, 13 body battery). -->
         <property id="TopLeft" type="number">1</property>
         <property id="TopRight" type="number">2</property>
         <property id="BottomLeft" type="number">3</property>

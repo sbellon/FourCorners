@@ -8,8 +8,10 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 ## Layout
 
 - `source/WatchFaceView.mc`: the face; `onUpdate(dc)` draws everything.
-  `source/Widget.mc`: the widgets (icon + text: date, heart rate, steps,
-  battery). `source/WidgetCatalog.mc`: every widget kind a corner can show,
+  `source/Widget.mc`: the widgets (icon + text). `ComplicationWidget` shows
+  one complication's value (rounded, with an optional suffix such as "%";
+  subclasses convert units in `number()`, e.g. `AltitudeWidget` to feet);
+  battery, date and weather have their own classes. `source/WidgetCatalog.mc`: every widget kind a corner can show,
   with a stable number (stored in the corner settings `TopLeft`, `TopRight`,
   `BottomLeft`, `BottomRight`; 0 = off), menu label and constructor. A new
   widget needs only a catalog entry and its strings; the menu and the face

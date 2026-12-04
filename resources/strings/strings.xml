@@ -7,6 +7,13 @@
     <string id="Battery">Battery</string>
     <string id="Notifications">Notifications</string>
     <string id="Weather">Weather</string>
+    <string id="Calories">Calories</string>
+    <string id="Floors">Floors climbed</string>
+    <string id="PulseOx">Pulse Ox</string>
+    <string id="Respiration">Respiration</string>
+    <string id="Altitude">Altitude</string>
+    <string id="Stress">Stress</string>
+    <string id="BodyBattery">Body Battery</string>
     <string id="Off">Off</string>
     <string id="TopLeft">Top left</string>
     <string id="TopRight">Top right</string>

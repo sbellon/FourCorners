@@ -106,9 +106,13 @@ class Widget {
 class ComplicationWidget extends Widget {
     private var _id as Complications.Id;
     protected var _value as Complications.Value or Null = null;
+    // Appended to a known value, e.g. "%".
+    private var _suffix as String;
 
-    function initialize(icon as BitmapResource, iconColor as ColorType?, type as Complications.Type) {
+    function initialize(icon as BitmapResource, iconColor as ColorType?, type as Complications.Type,
+                        suffix as String) {
         Widget.initialize(icon, iconColor);
+        _suffix = suffix;
         _id = new Complications.Id(type);
         try {
             _value = Complications.getComplication(_id).value;
@@ -132,14 +136,38 @@ class ComplicationWidget extends Widget {
         return true;
     }
 
+    // The value as text: numbers rounded, with the suffix; "--" if unknown.
     function text() as String {
-        var value = _value;
+        var value = number();
         if (value == null) {
-            return "--";
-        } else if (value instanceof String) {
-            return value;
+            var text = _value;
+            return text instanceof String ? text : "--";
         }
-        return value.format("%d");
+        return Math.round(value).toNumber().format("%d") + _suffix;
+    }
+
+    // The value as a number to show, or null if it is none (unknown or text).
+    // Subclasses convert units here.
+    function number() as Numeric? {
+        var value = _value;
+        return value instanceof Number || value instanceof Float || value instanceof Long
+            || value instanceof Double ? value : null;
+    }
+}
+
+// Altitude, sent in meters: in feet if the watch shows elevation in statute
+// units. Without a unit, like the temperature.
+class AltitudeWidget extends ComplicationWidget {
+    function initialize(icon as BitmapResource, iconColor as ColorType?) {
+        ComplicationWidget.initialize(icon, iconColor, Complications.COMPLICATION_TYPE_ALTITUDE, "");
+    }
+
+    function number() as Numeric? {
+        var meters = ComplicationWidget.number();
+        if (meters != null && System.getDeviceSettings().elevationUnits == System.UNIT_STATUTE) {
+            return meters.toFloat() / 0.3048;
+        }
+        return meters;
     }
 }
 
@@ -156,7 +184,8 @@ class BatteryWidget extends ComplicationWidget {
 
     function initialize(levelIcons as Array<BitmapResource>, chargingIcon as BitmapResource,
                         alertIcon as BitmapResource) {
-        ComplicationWidget.initialize(levelIcons[levelIcons.size() - 1], null, Complications.COMPLICATION_TYPE_BATTERY);
+        ComplicationWidget.initialize(levelIcons[levelIcons.size() - 1], null, Complications.COMPLICATION_TYPE_BATTERY,
+                                      "%");
         _levelIcons = levelIcons;
         _chargingIcon = chargingIcon;
         _alertIcon = alertIcon;
@@ -190,9 +219,6 @@ class BatteryWidget extends ComplicationWidget {
         return Graphics.COLOR_YELLOW;
     }
 
-    function text() as String {
-        return _value != null ? ComplicationWidget.text() + "%" : "--";
-    }
 }
 
 // Today's date as "dd D": two-letter weekday (in the watch's language) and day

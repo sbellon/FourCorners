@@ -18,6 +18,13 @@ module WidgetCatalog {
         STEPS = 4,
         NOTIFICATIONS = 5,
         WEATHER = 6,
+        CALORIES = 7,
+        FLOORS = 8,
+        PULSE_OX = 9,
+        RESPIRATION = 10,
+        ALTITUDE = 11,
+        STRESS = 12,
+        BODY_BATTERY = 13,
     }
 
     // The kinds in menu order (after "Off"): number and label.
@@ -29,6 +36,13 @@ module WidgetCatalog {
             [STEPS, Rez.Strings.Steps],
             [NOTIFICATIONS, Rez.Strings.Notifications],
             [WEATHER, Rez.Strings.Weather],
+            [CALORIES, Rez.Strings.Calories],
+            [FLOORS, Rez.Strings.Floors],
+            [PULSE_OX, Rez.Strings.PulseOx],
+            [RESPIRATION, Rez.Strings.Respiration],
+            [ALTITUDE, Rez.Strings.Altitude],
+            [STRESS, Rez.Strings.Stress],
+            [BODY_BATTERY, Rez.Strings.BodyBattery],
         ] as Array<[Number, ResourceId]>;
     }
 
@@ -61,15 +75,35 @@ module WidgetCatalog {
                 return new DateWidget(loadIcon(Rez.Drawables.CalendarIcon), Graphics.COLOR_BLUE);
             case HEART_RATE:
                 return new ComplicationWidget(loadIcon(Rez.Drawables.HeartIcon), Graphics.COLOR_RED,
-                                              Complications.COMPLICATION_TYPE_HEART_RATE);
+                                              Complications.COMPLICATION_TYPE_HEART_RATE, "");
             case STEPS:
                 return new ComplicationWidget(loadIcon(Rez.Drawables.StepsIcon), Graphics.COLOR_PURPLE,
-                                              Complications.COMPLICATION_TYPE_STEPS);
+                                              Complications.COMPLICATION_TYPE_STEPS, "");
             case NOTIFICATIONS:
                 return new ComplicationWidget(loadIcon(Rez.Drawables.NotificationsIcon), Graphics.COLOR_ORANGE,
-                                              Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT);
+                                              Complications.COMPLICATION_TYPE_NOTIFICATION_COUNT, "");
             case WEATHER:
                 return new WeatherWidget();
+            case CALORIES:
+                return new ComplicationWidget(loadIcon(Rez.Drawables.CaloriesIcon), Graphics.COLOR_YELLOW,
+                                              Complications.COMPLICATION_TYPE_CALORIES, "");
+            case FLOORS:
+                return new ComplicationWidget(loadIcon(Rez.Drawables.FloorsIcon), 0xAAAA00,
+                                              Complications.COMPLICATION_TYPE_FLOORS_CLIMBED, "");
+            case PULSE_OX:
+                return new ComplicationWidget(loadIcon(Rez.Drawables.PulseOxIcon), Graphics.COLOR_PINK,
+                                              Complications.COMPLICATION_TYPE_PULSE_OX, "%");
+            case RESPIRATION:
+                return new ComplicationWidget(loadIcon(Rez.Drawables.RespirationIcon), 0x55FFFF,
+                                              Complications.COMPLICATION_TYPE_RESPIRATION_RATE, "");
+            case ALTITUDE:
+                return new AltitudeWidget(loadIcon(Rez.Drawables.AltitudeIcon), 0xAA5500);
+            case STRESS:
+                return new ComplicationWidget(loadIcon(Rez.Drawables.StressIcon), 0xFF8800,
+                                              Complications.COMPLICATION_TYPE_STRESS, "");
+            case BODY_BATTERY:
+                return new ComplicationWidget(loadIcon(Rez.Drawables.BodyBatteryIcon), 0x00CC99,
+                                              Complications.COMPLICATION_TYPE_BODY_BATTERY, "");
         }
         return null;
     }

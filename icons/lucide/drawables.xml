@@ -3,6 +3,13 @@
     <bitmap id="StepsIcon" filename="StepsIcon.svg" scaleX="6.67%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="CalendarIcon" filename="CalendarIcon.svg" scaleX="6.67%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="NotificationsIcon" filename="NotificationsIcon.svg" scaleX="7.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="CaloriesIcon" filename="CaloriesIcon.svg" scaleX="5.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="FloorsIcon" filename="FloorsIcon.svg" scaleX="7.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="PulseOxIcon" filename="PulseOxIcon.svg" scaleX="5.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="RespirationIcon" filename="RespirationIcon.svg" scaleX="7.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="AltitudeIcon" filename="AltitudeIcon.svg" scaleX="7.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="StressIcon" filename="StressIcon.svg" scaleX="7.36%" scaleY="8%" dithering="none" automaticPalette="false"/>
+    <bitmap id="BodyBatteryIcon" filename="BodyBatteryIcon.svg" scaleX="5.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="Battery0Icon" filename="Battery0Icon.svg" scaleX="7.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="Battery1Icon" filename="Battery1Icon.svg" scaleX="7.33%" scaleY="8%" dithering="none" automaticPalette="false"/>
     <bitmap id="Battery2Icon" filename="Battery2Icon.svg" scaleX="7.33%" scaleY="8%" dithering="none" automaticPalette="false"/>

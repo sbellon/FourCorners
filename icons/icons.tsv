@@ -11,6 +11,13 @@ HeartIcon	heart	heart	heart	favorite
 StepsIcon	footsteps	footprints	footprints	footprint
 CalendarIcon	calendar	calendar	calendar-blank	calendar_today
 NotificationsIcon	mail	mail	envelope	mail
+CaloriesIcon	flame	flame	fire	local_fire_department
+FloorsIcon	stairs-up	stairs-arrow-up-right	steps	stairs_2
+PulseOxIcon	droplet	droplet	drop	spo2
+RespirationIcon	lungs	wind	wind	pulmonology
+AltitudeIcon	mountain	mountain	mountains	altitude
+StressIcon	brain	brain	brain	psychology
+BodyBatteryIcon	user-bolt	person-arms-spread	person-arms-spread	person_heart
 Battery#Icon	battery,battery-1,battery-2,battery-3,battery-4	battery,battery-low,battery-medium,battery-full	battery-empty,battery-low,battery-medium,battery-high,battery-full	battery_android_0,battery_android_1,battery_android_2,battery_android_3,battery_android_4,battery_android_5,battery_android_6,battery_android_full
 BatteryChargingIcon	battery-charging	battery-charging	battery-charging	battery_android_bolt
 BatteryAlertIcon	battery-exclamation	battery-warning	battery-warning	battery_android_alert
