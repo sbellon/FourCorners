@@ -162,10 +162,10 @@ class AltitudeWidget extends ComplicationWidget {
         ComplicationWidget.initialize(icon, iconColor, Complications.COMPLICATION_TYPE_ALTITUDE, "");
     }
 
-    // A long press on the altitude opens nothing on the Venu 3 (the watch
-    // only vibrates; tested): try the air pressure's screen instead.
+    // No long press: neither the altitude nor the air pressure complication
+    // opens anything on the Venu 3 (the watch only vibrates; tested).
     function complication() as Complications.Id? {
-        return new Complications.Id(Complications.COMPLICATION_TYPE_SEA_LEVEL_PRESSURE);
+        return null;
     }
 
     function number() as Numeric? {
