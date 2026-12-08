@@ -9,6 +9,69 @@ weather, calories, floors climbed, pulse ox, respiration, altitude, stress or Bo
 The menu also switches the icons' colors and the bold hours. A long press on a widget opens the watch's own screen for it. In
 low-power (always-on) mode it shows only a dimmed time.
 
+## Getting started
+
+The face is built on a computer with Garmin's Connect IQ SDK and then copied
+to the watch; it is not in Garmin's Connect IQ Store. Everything here was
+tested on Linux (Debian). The SDK also runs on macOS and Windows, but the
+build script `./wf` and the tools in `tools/` are bash and Python scripts
+tested on Linux only.
+
+### 1. Install the basics
+
+- [Git](https://git-scm.com/), bash and OpenSSL (`./wf` uses OpenSSL to
+  create your signing key); on Linux these are usually already there.
+- A Java runtime, which the SDK's compiler needs, e.g.
+  [OpenJDK](https://adoptium.net/) (tested with version 25). On Debian or
+  Ubuntu: `sudo apt install default-jdk`.
+
+### 2. Get a Garmin account and the Connect IQ SDK
+
+1. Create a free [Garmin account](https://www.garmin.com/) if you have none;
+   the SDK Manager asks you to sign in before it downloads anything.
+2. Download the **Connect IQ SDK Manager** from
+   [developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/),
+   unpack it and start `bin/sdkmanager`. Accept the licence and sign in.
+3. In its **SDK** tab, download the current SDK (tested: 9.3.0) and make it
+   the active one. `./wf` uses whichever SDK is active.
+4. In its **Devices** tab, download **Venu 3**. Other devices are only
+   needed to try the face on them in the simulator (`./wf run fr965`).
+
+The SDK Manager keeps everything in `~/.Garmin/ConnectIQ/`.
+
+### 3. Make the simulator run (Linux)
+
+The simulator in SDK 9.3.0 was built for older Linux systems and doesn't
+start on current ones (missing `libwebkit2gtk-4.0`, or a crash right away).
+`tools/patch-simulator` fixes the binary of the active SDK (it keeps the
+original as `simulator.orig`); run it once after every SDK download. It
+needs WebKitGTK 4.1, `patchelf` and the binutils; on Debian or Ubuntu:
+
+```sh
+sudo apt install libwebkit2gtk-4.1-0 patchelf binutils
+tools/patch-simulator
+```
+
+### 4. Build and run
+
+```sh
+git clone https://github.com/sbellon/FourCorners.git
+cd FourCorners
+./wf
+```
+
+This builds the face, starts the simulator and shows the face in it. The
+first build creates your signing key, `~/.Garmin/ConnectIQ/developer_key.der`
+(and `.pem`): keep it and don't share it; every build is signed with it.
+
+To change the fonts or icons you'd also need [uv](https://docs.astral.sh/uv/)
+and [Inkscape](https://inkscape.org/) (see Font and Icons below); for
+building, the generated files in the repository are enough.
+
+### 5. Put it on the watch
+
+See [Install on the watch](#install-on-the-watch) below.
+
 ## Develop
 
 ```sh
@@ -21,7 +84,8 @@ low-power (always-on) mode it shows only a dimmed time.
 `monkeydo` stays attached and shows `System.println()` output; Ctrl+C detaches.
 
 If the simulator doesn't start (missing `libwebkit2gtk-4.0`, or a crash right
-away), typically after installing a new SDK version, run `tools/patch-simulator`.
+away), typically after installing a new SDK version, run `tools/patch-simulator`
+(see [Getting started](#3-make-the-simulator-run-linux)).
 
 The simulator's *Settings* and *Simulation* menus let you change the language,
 12/24-hour time, battery level and activity data (steps), and switch on
@@ -75,15 +139,26 @@ conditions to the closest icon by day and by night, and to its color.
 
 ## Install on the watch
 
-Build it with `./wf release` (without debug information, half the size), then
-either open `bin/FourCorners.prg` on the phone with Gadgetbridge's
-"FW/App installer" while the watch is connected, or copy it over USB (MTP)
-into `GARMIN/Apps`. Then select the face on the watch. To update it, delete the
-face on the watch first: installing over it via Gadgetbridge didn't take
-effect. The last line of the face's settings menu shows which build is
-installed. Settings can't be changed through Garmin
+Build it with `./wf release` (without debug information, half the size). The
+result is `bin/FourCorners.prg`. Ways to get it onto the watch:
+
+- [Gadgetbridge](https://gadgetbridge.org/) (Android, free, from
+  [F-Droid](https://f-droid.org/packages/nodomain.freeyourgadget.gadgetbridge/)):
+  copy the `.prg` to the phone and open it with Gadgetbridge's "FW/App
+  installer" while the watch is connected. This is how the face is tested.
+  Note that Gadgetbridge replaces Garmin Connect: the watch is paired with
+  Gadgetbridge instead (see Gadgetbridge's
+  [Garmin page](https://gadgetbridge.org/gadgets/wearables/garmin/)).
+- USB: Garmin watches take `.prg` files copied into `GARMIN/Apps` on the
+  watch's storage. The Venu 3 didn't show up as a drive on Linux in our
+  tests, so this is untested.
+
+Then select the face on the watch, in the watch-face menu (long press on the
+current face). To update it, delete the face on the watch first: installing over it
+via Gadgetbridge didn't take effect. The last line of the face's settings
+menu shows which build is installed. Settings can't be changed through Garmin
 Connect for faces installed this way; use the face's settings menu on the
-watch.
+watch, which the watch offers for "Four Corners" in its watch-face menu.
 
 ## Licences
 
