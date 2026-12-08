@@ -84,3 +84,19 @@ effect. The last line of the face's settings menu shows which build is
 installed. Settings can't be changed through Garmin
 Connect for faces installed this way; use the face's settings menu on the
 watch.
+
+## Licences
+
+The code and everything else not listed here is under the MIT License
+(`LICENSE`). The fonts and icons keep their own licences, with the licence
+text next to them:
+
+- `resources/fonts/`: Titillium Web (Accademia di Belle Arti di Urbino), SIL
+  Open Font License 1.1 (`OFL.txt`); rendered to bitmap fonts by
+  `tools/fetch-font`.
+- `icons/material/`: Material Symbols (Google), Apache License 2.0
+  (`LICENSE`); recolored and cropped by `tools/fetch-icons`, each SVG notes
+  this in a comment.
+- `icons/weather/`: Weather Icons (Erik Flowers), SIL Open Font License 1.1
+  (`LICENSE`); recolored, cropped and scaled by `tools/fetch-icons`, each
+  SVG notes this in a comment.
