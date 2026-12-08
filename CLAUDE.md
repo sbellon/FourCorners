@@ -234,7 +234,7 @@ them by hand, change `icons.tsv` or the script and rerun it.
   `IconSet.batteryIcons()` in `IconSet.mc` returning them in order, so the
   code never names the levels. Battery: 8 levels (horizontal
   `battery_android_0`–`6` + `full`). The face picks the nearest level
-  (`round(charge × (n − 1) / 100)`); below 10 % the alert icon, while
+  (`round(charge × (n − 1) / 100)`); at 10 % and below the alert icon (red), while
   charging the charging icon.
 - `BluetoothOffIcon` shows while the phone is not connected. `GpsIcon`,
   `SleepIcon` and `BluetoothIcon` are available but not used (yet).
