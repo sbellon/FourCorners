@@ -49,11 +49,14 @@ Apache 2.0). `icons/icons.tsv` maps each resource ID the code uses
 licence.
 
 The battery icon is a series: its 8 levels are listed comma-separated in the
-`Battery#Icon` row; the face shows the level closest to the current charge.
+`Battery#Icon` row; up to 5 % the face shows the alert icon, up to 10 % the
+empty one, and above that the other levels in equal steps.
 
 The icons are downloaded in white (the resource compiler would turn
 `currentColor` into black); the face tints them when drawing. They are cropped
-to their visible width, so the gap to the text is the same for every icon;
+to their visible width, so the gap to the text is the same for every icon,
+and the weather icons are scaled to a common visible height (their shapes
+fill their canvas very differently);
 for that `tools/fetch-icons` needs [uv](https://docs.astral.sh/uv/) and
 [Inkscape](https://inkscape.org/):
 

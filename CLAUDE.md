@@ -246,8 +246,26 @@ them by hand, change `icons.tsv` or the script and rerun it.
   `fetch-icons` writes `Weather<Name>` drawables and `WeatherIcons.mc`
   (`day()`, `night()`, `COLORS`, indexed by code). The set has no intensity
   levels: light/heavy rain map to `sprinkle`/`rain-wind`, showers and snow
-  share one icon each. The icons are filled shapes and fill almost the whole
-  30×30 canvas (day variants reach the edges), so the canvas is not cropped.
+  share one icon each. Their shapes fill very different parts of the 30×30
+  canvas (at 36 px the ink was 17 px high for `cloud`, 9 for `na`, 33 for
+  `day-rain`; Material icons 24–34), so `fetch-icons` (`fit_to_ink`)
+  crops them to their ink on all sides and scales each to an ink height of
+  `WEATHER_INK_HEIGHT` (78 %, 28 px) of the box, at most `WEATHER_MAX_WIDTH`
+  (105 %, 38 px) wide and at most `WEATHER_MAX_ENLARGE` (1.6) times the
+  plain canvas size (so `na`, `raindrops`, wind and dust stay smaller). The
+  ink is centered vertically in a box of the full icon height (36 px), so
+  the widget rows still line up: the view places rows by the icon height.
+  Day icons that are their night icon's shape plus a sun (`day-cloudy`,
+  `day-rain`, ...; pairs from `weather.tsv`) get the night icon's scale
+  instead, so the sun rays add to the outside (day-rain 34 × 34 against
+  night 28 × 28); one too tall for the box is scaled down to fit it
+  (`day-sunny-overcast` 39 × 36), never cropped. `WEATHER_OWN_SCALE`
+  lists the day icons fitted on their own (`day-sunny`, `day-haze`: no
+  shape in common with `night-clear`/`night-fog`). Widest is `day-cloudy`
+  (46 × 36). Checked against the layout: its box corner stays 2 px inside
+  the round screen (left icon with bold hours), and with it the texts of
+  a row still keep a gap; the tightest row is two 5-digit values (about
+  9 px between the texts' ink).
   The repository has no licence file; `LICENSE` is the README's statement
   plus the OFL text (taken from Titillium's `OFL.txt`).
 - To look at icons, render them off-screen, e.g.

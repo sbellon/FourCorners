@@ -19,8 +19,12 @@ drawing.
 
 Every icon is cropped horizontally to its ink (rendered with Inkscape, which
 must be installed, and measured with Pillow), so the face can lay out text a
-fixed distance from what is visible; the height stays the full box, so icons
-stay vertically aligned. The icons are then as wide as they look.
+fixed distance from what is visible. The icons are then as wide as they look.
+Material icons keep their full height, so they stay vertically aligned. The
+weather icons draw their shapes at very different sizes on their canvas (a
+plain cloud in about half of it), so each is scaled to a common ink height
+instead (within a maximum width and enlargement) and centered vertically in a
+box of the Material icons' height.
 
 Usage: tools/fetch-icons [--color '#RRGGBB'] [--size PERCENT]
 """
@@ -37,6 +41,18 @@ from pathlib import Path
 from PIL import Image
 
 RENDER_SIZE = 600  # px, height of the renderings the ink is measured on
+
+# Weather icons, in % of their box height (= --size): the ink height they are
+# scaled to, the widest they may get, and at most how much larger than with
+# the plain canvas they may get (keeps small marks such as "N/A" small).
+WEATHER_INK_HEIGHT = 78
+WEATHER_MAX_WIDTH = 105
+WEATHER_MAX_ENLARGE = 1.6
+# Day icons that are a night icon's shape plus a sun (rays included) are
+# scaled like that night icon, so cloud and rain have the same size by day and
+# by night; they may then be wider, and only as tall as the box. These day
+# icons are fitted on their own instead (no common shape with the night one).
+WEATHER_OWN_SCALE = {'day-sunny', 'day-haze'}
 
 # Material Symbols (Apache 2.0), outlined, weight 400: one icon by name, and
 # the licence.
@@ -79,11 +95,10 @@ def icon_set_source(series):
     return '\n'.join(lines + ['}', ''])
 
 
-def crop_to_ink(folder, rids):
-    """Narrows the viewBox of folder/<rid>.svg to the ink's columns (one
-    Inkscape run for all), drops width and height (the viewBox gives the
-    shape); returns rid -> width / height of the cropped icon."""
-    aspects = {}
+def measure_ink(folder, rids):
+    """rid -> (viewBox, ink box), both (x, y, width, height) in viewBox units,
+    of folder/<rid>.svg (one Inkscape run for all)."""
+    boxes = {}
     with tempfile.TemporaryDirectory() as tmp:
         # With several files, Inkscape writes each PNG next to its SVG.
         for rid in rids:
@@ -91,19 +106,62 @@ def crop_to_ink(folder, rids):
         subprocess.run(['inkscape', '--export-type=png', f'--export-height={RENDER_SIZE}']
                        + [f'{tmp}/{rid}.svg' for rid in rids], check=True, capture_output=True)
         for rid in rids:
-            svg = (folder / f'{rid}.svg').read_text()
-            root = re.search(r'<svg\b[^>]*>', svg, flags=re.S).group(0)
-            x, y, width, height = map(float, re.search(r'viewBox="([^"]+)"', root).group(1).replace(',', ' ').split())
+            view = tuple(map(float, re.search(r'viewBox="([^"]+)"', svg_root(folder, rid))
+                             .group(1).replace(',', ' ').split()))
             image = Image.open(f'{tmp}/{rid}.png').convert('RGBA')
             box = image.getchannel('A').getbbox()
             if box is None:
                 sys.exit(f'{folder.name}/{rid}: blank icon')
-            scale = width / image.width
-            left, right = x + box[0] * scale, x + box[2] * scale
-            new_root = re.sub(r'\s(width|height)="[^"]*"', '', root)
-            new_root = re.sub(r'viewBox="[^"]+"', f'viewBox="{left:g} {y:g} {right - left:g} {height:g}"', new_root)
-            (folder / f'{rid}.svg').write_text(svg.replace(root, new_root, 1))
-            aspects[rid] = (right - left) / height
+            scale = view[3] / image.height
+            boxes[rid] = view, (view[0] + box[0] * scale, view[1] + box[1] * scale,
+                                (box[2] - box[0]) * scale, (box[3] - box[1]) * scale)
+    return boxes
+
+
+def svg_root(folder, rid):
+    return re.search(r'<svg\b[^>]*>', (folder / f'{rid}.svg').read_text(), flags=re.S).group(0)
+
+
+def set_view_box(folder, rid, x, y, width, height):
+    """Sets the viewBox of folder/<rid>.svg and drops width and height (the
+    viewBox gives the shape)."""
+    svg = (folder / f'{rid}.svg').read_text()
+    root = svg_root(folder, rid)
+    new_root = re.sub(r'\s(width|height)="[^"]*"', '', root)
+    new_root = re.sub(r'viewBox="[^"]+"', f'viewBox="{x:g} {y:g} {width:g} {height:g}"', new_root)
+    (folder / f'{rid}.svg').write_text(svg.replace(root, new_root, 1))
+
+
+def crop_to_ink(folder, rids):
+    """Narrows the viewBox of folder/<rid>.svg to the ink's columns, keeping
+    its height; returns rid -> width / height of the cropped icon."""
+    aspects = {}
+    for rid, (view, ink) in measure_ink(folder, rids).items():
+        set_view_box(folder, rid, ink[0], view[1], ink[2], view[3])
+        aspects[rid] = ink[2] / view[3]
+    return aspects
+
+
+def fit_to_ink(folder, rids, partners):
+    """Crops folder/<rid>.svg to the ink's columns and, vertically, to a box
+    centered on the ink, sized so the ink fills WEATHER_INK_HEIGHT % of it,
+    within WEATHER_MAX_WIDTH and WEATHER_MAX_ENLARGE. A rid in partners (day
+    icon -> night icon) gets its night icon's box instead, as long as its
+    ink fits into it. Returns rid -> width / height of the result."""
+    measured = measure_ink(folder, rids)
+    boxes = {}
+    for rid, (view, ink) in measured.items():
+        # The box height in viewBox units: the smallest of the limits enlarges least.
+        boxes[rid] = max(ink[3] * 100 / WEATHER_INK_HEIGHT, ink[2] * 100 / WEATHER_MAX_WIDTH,
+                         view[3] / WEATHER_MAX_ENLARGE)
+    for day, night in partners.items():
+        boxes[day] = max(boxes[night], measured[day][1][3])
+    aspects = {}
+    for rid, (view, ink) in measured.items():
+        _, ink_y, ink_width, ink_height = ink
+        box = boxes[rid]
+        set_view_box(folder, rid, ink[0], ink_y + ink_height / 2 - box / 2, ink_width, box)
+        aspects[rid] = ink_width / box
     return aspects
 
 
@@ -134,7 +192,14 @@ def fetch_weather(icons_dir, color, size):
     icons = sorted({icon for row in rows for icon in row[1:3]})
     for icon in icons:
         (out / f'{weather_rid(icon)}.svg').write_text(colorize(fetch(WEATHER_ICON.format(icon)), color))
-    aspects = crop_to_ink(out, [weather_rid(icon) for icon in icons])
+    partners = {}
+    for row in rows:
+        day, night = row[1].strip(), row[2].strip()
+        if day != night and day not in WEATHER_OWN_SCALE:
+            if partners.get(weather_rid(day), weather_rid(night)) != weather_rid(night):
+                sys.exit(f'weather.tsv: {day} has several night icons')
+            partners[weather_rid(day)] = weather_rid(night)
+    aspects = fit_to_ink(out, [weather_rid(icon) for icon in icons], partners)
     (out / 'drawables.xml').write_text(
         '<drawables>\n' + '\n'.join(drawable(weather_rid(icon), size, aspects[weather_rid(icon)])
                                      for icon in icons) + '\n</drawables>\n')
