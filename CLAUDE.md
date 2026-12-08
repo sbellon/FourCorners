@@ -1,8 +1,12 @@
 # CLAUDE.md
 
-A personal Connect IQ watch face for the Garmin Venu 3, written in Monkey C,
-built with the Connect IQ SDK and tested in its simulator on Linux. It is
-installed on the watch by copying the `.prg` over USB (no Connect IQ store).
+Four Corners: a personal Connect IQ watch face for the Garmin Venu 3, written
+in Monkey C, built with the Connect IQ SDK and tested in its simulator on
+Linux. It is installed on the watch with Gadgetbridge (no Connect IQ store,
+see Installing on the watch). The repository and the `.prg` are named
+`FourCorners` (`wf` names the `.prg` after the folder); the watch shows the
+`AppName` string, "Four Corners". The app ID in `manifest.xml` stays the
+same across renames, so the watch keeps treating it as the same face.
 `README.md` covers usage; this file adds what is needed to work on it.
 
 ## Layout
@@ -66,7 +70,7 @@ installed on the watch by copying the `.prg` over USB (no Connect IQ store).
 
 ```sh
 ./wf                 # build, start simulator if needed, load the face (= ./wf run)
-./wf build           # bin/venu3-watchface.prg (debug build)
+./wf build           # bin/FourCorners.prg (debug build)
 ./wf release         # the same without debug information (-r), for the watch
 ./wf sim | load | clean
 ./wf run fr965       # other device; must be installed via the SDK manager
@@ -84,7 +88,7 @@ healthy:
   simulator as an orphan (parent 1); find them with
   `ps -eo pid,ppid,args | grep 'bin/shell --transport'` and end them.
 - After many loads killed this way, the simulator once got stuck: it logged
-  `Signature check failed on file: VENU3-WATCHFACE` (although every build
+  `Signature check failed on file: VENU3-WATCHFACE` (the face's name then; every build
   used the same key), then showed no face and ignored further loads, also
   the user's `./wf`, without any error in `monkeydo`'s output. Restarting the
   simulator fixed it. Its log is

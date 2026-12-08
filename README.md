@@ -1,4 +1,4 @@
-# Venu 3 watch face
+# Four Corners
 
 A minimal digital Connect IQ watch face for the Garmin Venu 3 (454×454 AMOLED):
 time (following the watch's 12/24-hour setting), status icons (phone not
@@ -13,7 +13,7 @@ low-power (always-on) mode it shows only a dimmed time.
 
 ```sh
 ./wf          # build, start the simulator if needed, load the face
-./wf build    # only compile bin/venu3-watchface.prg
+./wf build    # only compile bin/FourCorners.prg
 ./wf load     # load the last build into the running simulator
 ./wf run fr965   # same for another device (must be installed in the SDK manager)
 ```
@@ -76,7 +76,7 @@ conditions to the closest icon by day and by night, and to its color.
 ## Install on the watch
 
 Build it with `./wf release` (without debug information, half the size), then
-either open `bin/venu3-watchface.prg` on the phone with Gadgetbridge's
+either open `bin/FourCorners.prg` on the phone with Gadgetbridge's
 "FW/App installer" while the watch is connected, or copy it over USB (MTP)
 into `GARMIN/Apps`. Then select the face on the watch. To update it, delete the
 face on the watch first: installing over it via Gadgetbridge didn't take
