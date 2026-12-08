@@ -177,10 +177,12 @@ class AltitudeWidget extends ComplicationWidget {
     }
 }
 
-// Battery charge in percent; the icon shows the level, charging, or an alert
-// at 10 % and below. The icon is red then, yellow up to 50 %, green above.
+// Battery charge in percent; the icon shows charging, an alert at 5 % and
+// below, the empty level icon up to 10 %, and above that the other levels
+// in equal steps. The icon is red up to 10 %, yellow up to 50 %, green above.
 class BatteryWidget extends ComplicationWidget {
-    private const ALERT_UP_TO = 10;
+    private const ALERT_UP_TO = 5;
+    private const EMPTY_UP_TO = 10;
     private const YELLOW_UP_TO = 50;
 
     // Level icons from empty to full (as many as icons/icons.tsv lists).
@@ -197,8 +199,8 @@ class BatteryWidget extends ComplicationWidget {
         _alertIcon = alertIcon;
     }
 
-    // The level icon closest to the charge: with n icons, icon i stands for
-    // i / (n - 1) of a full battery.
+    // Above EMPTY_UP_TO, the levels after the empty one split the rest up to
+    // 100 % evenly (8 icons: 11-23 % level 1, ..., 89-100 % full).
     function icon() as BitmapResource {
         var charge = _value;
         if (System.getSystemStats().charging) {
@@ -207,17 +209,19 @@ class BatteryWidget extends ComplicationWidget {
             return _icon;
         } else if (charge <= ALERT_UP_TO) {
             return _alertIcon;
+        } else if (charge <= EMPTY_UP_TO) {
+            return _levelIcons[0];
         }
         var last = _levelIcons.size() - 1;
-        var index = (charge * last / 100.0 + 0.5).toNumber();
-        return _levelIcons[index < 0 ? 0 : (index > last ? last : index)];
+        var index = 1 + (charge - EMPTY_UP_TO - 1) * last / (100 - EMPTY_UP_TO);
+        return _levelIcons[index > last ? last : index];
     }
 
     function iconColor() as ColorType? {
         var charge = _value;
         if (!(charge instanceof Number)) {
             return null;
-        } else if (charge <= ALERT_UP_TO) {
+        } else if (charge <= EMPTY_UP_TO) {
             return Graphics.COLOR_RED;
         } else if (charge > YELLOW_UP_TO) {
             return Graphics.COLOR_GREEN;

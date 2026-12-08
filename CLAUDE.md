@@ -233,9 +233,10 @@ them by hand, change `icons.tsv` or the script and rerun it.
   level first. `fetch-icons` creates `Battery0Icon`, `Battery1Icon`, ... and
   `IconSet.batteryIcons()` in `IconSet.mc` returning them in order, so the
   code never names the levels. Battery: 8 levels (horizontal
-  `battery_android_0`–`6` + `full`). The face picks the nearest level
-  (`round(charge × (n − 1) / 100)`); at 10 % and below the alert icon (red), while
-  charging the charging icon.
+  `battery_android_0`–`6` + `full`). Up to 5 % the alert icon, up to 10 %
+  the empty level (both red), above that levels 1 to n − 1 in equal steps
+  up to 100 % (11–23 % level 1, ..., 89–100 % full); while charging the
+  charging icon.
 - `BluetoothOffIcon` shows while the phone is not connected. `GpsIcon`,
   `SleepIcon` and `BluetoothIcon` are available but not used (yet).
 - Weather icons: Weather Icons 2.0.12 (Erik Flowers, SIL OFL 1.1; jsDelivr
