@@ -1,0 +1,340 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["pillow", "python-xlib"]
+# ///
+"""Take the README's screenshots in the Connect IQ simulator, unattended.
+
+Each screenshot runs the face in its own simulator on a virtual X display
+(Xvfb), so nothing shows on screen and your own simulator settings stay as
+they are:
+
+- the face's settings (corners, colored icons, bold hours) come from a build
+  of a temporary copy of the repository with other defaults in
+  resources/settings/properties.xml;
+- language, 12/24 hours, battery, position (for the weather's day/night icon)
+  and the notification count come from a simulator.ini in a temporary HOME;
+- the time comes from faketime;
+- the other values (heart rate, weather, Body Battery, ...) are the
+  simulator's defaults.
+
+Steps, calories and floors are 0 in a fresh simulator and can only be set
+in its dialogs (Simulation > Activity Monitoring), which don't script
+reliably on a virtual display; so the screenshots leave those widgets out.
+
+The result is docs/screenshots.png: the round faces side by side on a
+transparent background.
+
+Needs Xvfb and faketime (Debian/Ubuntu: apt install xvfb faketime) and the SDK with the venu3 device (see README). Your own simulator
+may keep running: the simulator takes the first free port from 1234 on, and
+monkeydo would load into the first one answering, so the face is loaded
+through a wrapper of the SDK's shell tool that always connects to the hidden
+simulator's port.
+
+The simulator supplies heart rate, stress and Body Battery itself, at
+random, so they differ from run to run.
+
+Usage: tools/screenshots [--keep]   (--keep: keep the work folder with the
+simulator's logs and, after a failure, an image of the virtual screen)
+"""
+
+import argparse
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+from Xlib import X, display
+
+REPO = Path(__file__).resolve().parent.parent
+OUT = REPO / 'docs' / 'screenshots.png'
+DEVICE = 'venu3'
+SCREEN = 454          # the Venu 3's display, in px
+FACE_AT = (92, 233)   # its top left corner in the simulator window
+GAP = 24              # between the faces in the result
+
+# Widget kinds (source/WidgetCatalog.mc).
+OFF, BATTERY, DATE, HEART_RATE, STEPS, NOTIFICATIONS, WEATHER, CALORIES, FLOORS, \
+    PULSE_OX, RESPIRATION, ALTITUDE, STRESS, BODY_BATTERY = range(14)
+
+# One per screenshot: corners (top left, top right, bottom left, bottom
+# right), colored icons, bold hours, 24-hour time, local time. No steps,
+# calories or floors (see above).
+SHOTS = [
+    dict(corners=(BATTERY, DATE, HEART_RATE, STRESS), colors=False, bold=True, h24=True,
+         time='2026-12-08 10:08:00'),
+    dict(corners=(WEATHER, NOTIFICATIONS, BODY_BATTERY, STRESS), colors=True, bold=True, h24=True,
+         time='2026-12-08 10:08:00'),
+    dict(corners=(PULSE_OX, RESPIRATION, HEART_RATE, ALTITUDE), colors=True, bold=True, h24=True,
+         time='2026-12-08 14:52:00'),
+    dict(corners=(DATE, WEATHER, BATTERY, BODY_BATTERY), colors=True, bold=False, h24=False,
+         time='2026-12-08 21:37:00'),
+]
+
+# simulator.ini (in the temporary HOME): English (4), Munich (positions in
+# semicircles), no do-not-disturb, phone connected.
+SIMULATOR_INI = {
+    'LastUsedDevice': DEVICE,
+    'Language': 4,
+    'DoNotDisturb': 0,
+    'BleState': 2,
+    'BatteryLevel': 76,
+    'BatteryCharging': 0,
+    'Units': 0,
+    'NotificationCount': 3,
+    'PositionLatitude': round(48.137 * 2**31 / 180),
+    'PositionLongitude': round(11.575 * 2**31 / 180),
+}
+
+
+def listening_port(group):
+    """The TCP port a simulator in the process group listens on for the
+    shell tool (1234 or the next free one), or None. (faketime runs the
+    simulator as a child, in the same group.)"""
+    out = subprocess.run(['ss', '-ltnpH'], capture_output=True, text=True).stdout
+    for line in out.splitlines():
+        port = int(line.split()[3].rsplit(':', 1)[1])
+        for pid in re.findall(r'"simulator",pid=(\d+),', line):
+            try:
+                if 1234 <= port < 1300 and os.getpgid(int(pid)) == group:
+                    return port
+            except ProcessLookupError:
+                pass
+    return None
+
+
+class Timeout(Exception):
+    pass
+
+
+def wait(what, check, timeout=20.0, step=0.25):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        result = check()
+        if result:
+            return result
+        time.sleep(step)
+    raise Timeout(f'timed out waiting for {what}')
+
+
+def free_display():
+    for n in range(99, 200):
+        if not Path(f'/tmp/.X{n}-lock').exists() and not Path(f'/tmp/.X11-unix/X{n}').exists():
+            return f':{n}'
+    sys.exit('no free X display number')
+
+
+class Session:
+    """One Xvfb with one simulator on it, fresh state, at a given time."""
+
+    def __init__(self, work, time_):
+        self.work = work
+        self.sim = self.xvfb = self.log = None
+        self.env = dict(os.environ, DISPLAY=free_display(), HOME=str(work / 'home'),
+                        TMPDIR=str(work / 'tmp'))
+        shutil.rmtree(work / 'tmp', ignore_errors=True)
+        (work / 'tmp').mkdir()
+        self.xvfb = subprocess.Popen(['Xvfb', self.env['DISPLAY'], '-screen', '0', '1280x1024x24',
+                                      '-nolisten', 'tcp'], stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            self.x = wait('Xvfb', self.connect)
+            # The logs stay in the work folder (see --keep).
+            self.log = open(work / 'load.log', 'w')
+            with open(work / 'simulator.log', 'w') as log:
+                self.sim = subprocess.Popen(['faketime', time_, './simulator'], cwd=sdk_bin(),
+                                            env=self.env, stdout=log, stderr=subprocess.STDOUT,
+                                            start_new_session=True)
+            self.port = wait('the simulator', lambda: listening_port(self.sim.pid))
+            # The SDK's shell tool, always connecting to this simulator.
+            self.shell = work / 'shell'
+            self.shell.write_text(
+                '#!/bin/bash\n'
+                f'"{sdk_bin() / "shell"}" "${{@/127.0.0.1:*/127.0.0.1:{self.port}}}"\n'
+                'rc=$?\n'
+                f'echo "$(date +%T.%N | cut -c1-12) exit $rc: $*" >> "{work / "shell.log"}"\n'
+                'exit $rc\n')
+            self.shell.chmod(0o755)
+            self.window = wait('the simulator window', lambda: self.find('CIQ Simulator'))
+            time.sleep(1)
+        except BaseException:
+            self.stop()
+            raise
+
+    def connect(self):
+        try:
+            return display.Display(self.env['DISPLAY'])
+        except Exception:
+            return None
+
+    def find(self, prefix):
+        """The first window whose name starts with prefix."""
+        net_wm_name = self.x.intern_atom('_NET_WM_NAME')
+        utf8 = self.x.intern_atom('UTF8_STRING')
+        stack = [self.x.screen().root]
+        while stack:
+            w = stack.pop()
+            try:
+                # The title is UTF-8 (with "®"), so _NET_WM_NAME before WM_NAME.
+                prop = w.get_full_property(net_wm_name, utf8)
+                name = prop.value.decode() if prop else w.get_wm_name()
+                children = w.query_tree().children
+            except Exception:
+                continue
+            if isinstance(name, str) and name.startswith(prefix):
+                return w
+            stack.extend(children)
+        return None
+
+    def load(self, prg):
+        """Loads prg and waits until the face shows; the first load into a
+        fresh simulator takes about 12 s. (What monkeydo runs, with our shell
+        wrapper; it stays attached to print the app's output and is stopped
+        then.)"""
+        loader = subprocess.Popen(['java', '-classpath', str(sdk_bin() / 'monkeybrains.jar'),
+                                   'com.garmin.monkeybrains.monkeydodeux.MonkeyDoDeux',
+                                   '-f', str(prg), '-d', DEVICE, '-s', str(self.shell)],
+                                  env=self.env, stdin=subprocess.DEVNULL, stdout=self.log,
+                                  stderr=subprocess.STDOUT)
+        try:
+            wait('the face', self.face_shown, timeout=60)
+            time.sleep(1)
+        finally:
+            loader.kill()
+            loader.wait()
+
+    def face_shown(self):
+        """Whether the simulator shows the device with something drawn on its
+        display (the window is narrow without a device)."""
+        if self.window.get_geometry().width < 600:
+            return False
+        colors = self.capture().getcolors(maxcolors=1 << 16)
+        return colors is None or len(colors) > 10
+
+    def capture(self):
+        """The watch display, as RGB."""
+        x, y = FACE_AT
+        raw = self.window.get_image(x, y, SCREEN, SCREEN, X.ZPixmap, 0xFFFFFFFF)
+        return Image.frombytes('RGB', (SCREEN, SCREEN), raw.data, 'raw', 'BGRX')
+
+    def screen(self):
+        """The whole virtual screen (for debugging)."""
+        root = self.x.screen().root
+        g = root.get_geometry()
+        raw = root.get_image(0, 0, g.width, g.height, X.ZPixmap, 0xFFFFFFFF)
+        return Image.frombytes('RGB', (g.width, g.height), raw.data, 'raw', 'BGRX')
+
+    def stop(self):
+        if self.log:
+            self.log.close()
+        for p in (self.sim, self.xvfb):
+            if p is None:
+                continue
+            try:
+                os.killpg(p.pid, signal.SIGTERM)
+                p.wait(timeout=10)
+            except ProcessLookupError:
+                pass
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+
+
+def sdk_bin():
+    return Path((Path.home() / '.Garmin/ConnectIQ/current-sdk.cfg').read_text().strip()) / 'bin'
+
+
+def build(work, shot):
+    """bin/FourCorners.prg of a copy of the repository with the shot's
+    settings as defaults (the simulator only loads it under the app's name)."""
+    src = work / 'FourCorners'
+    shutil.rmtree(src, ignore_errors=True)
+    files = subprocess.run(['git', 'ls-files', '-z'], cwd=REPO, check=True,
+                           capture_output=True).stdout.decode().split('\0')
+    for f in filter(None, files):
+        (src / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO / f, src / f)
+    props = src / 'resources/settings/properties.xml'
+    text = props.read_text()
+    values = dict(zip(('TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'), shot['corners']),
+                  ColorIcons=str(shot['colors']).lower(), BoldHours=str(shot['bold']).lower())
+    for key, value in values.items():
+        text, n = re.subn(rf'(<property id="{key}" type="\w+">)[^<]*', rf'\g<1>{value}', text)
+        if n != 1:
+            sys.exit(f'properties.xml: no property {key}')
+    props.write_text(text)
+    result = subprocess.run(['./wf', 'build'], cwd=src, capture_output=True, text=True)
+    if result.returncode != 0 or 'BUILD SUCCESSFUL' not in result.stdout:
+        sys.exit(f'build failed:\n{result.stdout}{result.stderr}')
+    return src / 'bin' / 'FourCorners.prg'
+
+
+def write_home(work, shot):
+    """A HOME with the SDK's files and our own simulator.ini."""
+    ciq = work / 'home/.Garmin/ConnectIQ'
+    shutil.rmtree(work / 'home', ignore_errors=True)
+    ciq.mkdir(parents=True)
+    real = Path.home() / '.Garmin/ConnectIQ'
+    for name in ('Devices', 'Fonts', 'Sdks', 'current-sdk.cfg'):
+        (ciq / name).symlink_to(real / name)
+    ini = dict(SIMULATOR_INI, TimeSetting=1 if shot['h24'] else 0)
+    (ciq / 'simulator.ini').write_text(''.join(f'{k}={v}\n' for k, v in ini.items()))
+
+
+def round_face(image):
+    """The round display on transparent (without the simulator's rim)."""
+    mask = Image.new('L', (SCREEN * 4, SCREEN * 4))
+    ImageDraw.Draw(mask).ellipse((8, 8, SCREEN * 4 - 9, SCREEN * 4 - 9), fill=255)
+    face = image.convert('RGBA')
+    face.putalpha(mask.resize((SCREEN, SCREEN), Image.LANCZOS))
+    return face
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--keep', action='store_true', help='keep the work folder')
+    args = parser.parse_args()
+    for tool in ('Xvfb', 'faketime'):
+        if not shutil.which(tool):
+            sys.exit(f'{tool} is missing (Debian/Ubuntu: apt install xvfb faketime)')
+    work = Path(tempfile.mkdtemp(prefix='screenshots-'))
+    faces = []
+    try:
+        for i, shot in enumerate(SHOTS, 1):
+            print(f'screenshot {i}/{len(SHOTS)}', flush=True)
+            prg = build(work, shot)
+            write_home(work, shot)
+            try:
+                session = Session(work, shot['time'])
+            except Timeout as e:
+                sys.exit(f'{e} (logs in {work}, with --keep)')
+            try:
+                session.load(prg)
+                faces.append(round_face(session.capture()))
+            except Timeout as e:
+                session.screen().save(work / 'failed.png')
+                sys.exit(f'{e} (the screen then: {work / "failed.png"}, kept with --keep)')
+            finally:
+                session.stop()
+    finally:
+        if args.keep:
+            print(f'work folder: {work}')
+        else:
+            shutil.rmtree(work, ignore_errors=True)
+
+    row = Image.new('RGBA', (len(faces) * SCREEN + (len(faces) - 1) * GAP, SCREEN))
+    for i, face in enumerate(faces):
+        row.paste(face, (i * (SCREEN + GAP), 0))
+    OUT.parent.mkdir(exist_ok=True)
+    row.save(OUT, optimize=True)
+    print(f'{OUT.relative_to(REPO)}: {row.width}x{row.height}')
+
+
+if __name__ == '__main__':
+    main()

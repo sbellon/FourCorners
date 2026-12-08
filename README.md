@@ -9,6 +9,10 @@ weather, calories, floors climbed, pulse ox, respiration, altitude, stress or Bo
 The menu also switches the icons' colors and the bold hours. A long press on a widget opens the watch's own screen for it. In
 low-power (always-on) mode it shows only a dimmed time.
 
+![Four Corners in the simulator: monochrome icons; weather, notifications,
+Body Battery and stress; Pulse Ox, respiration, heart rate and altitude;
+12-hour time with regular hours](docs/screenshots.png)
+
 ## Getting started
 
 The face is built on a computer with Garmin's Connect IQ SDK and then copied
