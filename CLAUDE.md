@@ -50,12 +50,11 @@ same across renames, so the watch keeps treating it as the same face.
   the watch's own apps to open. `./wf` brings the face back; what opens
   can only be checked on the watch.
   `source/WatchFaceApp.mc`: app entry (`WatchFaceApp`).
-- `manifest.xml`: watch face, product `venu3` only, `minApiLevel` 4.0.0,
-  languages eng/deu.
+- `manifest.xml`: watch face, `minApiLevel` 4.0.0, languages eng/deu; the
+  products are every watch with a round 454×454 screen (see Devices).
 - `monkey.jungle`: the build file; adds `icons/material/` and `icons/weather/`
   to the resource and source paths (see Icons).
-- `resources/`: strings and the 70×70 launcher icon (an SVG; the Venu 3 wants
-  70×70, other sizes give a warning). `resources/generated/build.xml` (not in
+- `resources/`: strings and the launcher icon (an SVG, see Devices). `resources/generated/build.xml` (not in
   git) is written by `./wf` on every build: the string `BuildVersion` (build
   time, git commit, `+` for uncommitted changes), shown as the last line of
   the settings menu to tell which build is on the watch. Builds without
@@ -107,7 +106,7 @@ healthy:
 
 - SDK: the one in `~/.Garmin/ConnectIQ/current-sdk.cfg` (set by the SDK
   manager; currently 9.3.0). Devices live in `~/.Garmin/ConnectIQ/Devices/`;
-  only `venu3` is installed. Docs: `<sdk>/doc/docs/` (e.g.
+  all 16 of the manifest are installed. Docs: `<sdk>/doc/docs/` (e.g.
   `Core_Topics/Resources.html`, `Device_Reference/venu3.html`) and
   https://developer.garmin.com/connect-iq/api-docs/.
 - Venu 3: 454×454 round AMOLED, 65536 colors, Connect IQ 5.2, watch face memory
@@ -140,6 +139,31 @@ healthy:
   picked up by the language qualifier even though `monkey.jungle` sets
   `base.resourcePath`; verified in the simulator, which runs in German, when
   the path was set by the former icon-set jungles).
+
+## Devices
+
+The manifest lists every device with a round 454×454 screen (all AMOLED,
+API 5.1 or newer, touch, 128 kB for watch faces, English and German; from
+their `compiler.json` and `simulator.json` in the Devices folder). They
+need no code of their own: the layout is the same, and a complication a
+watch lacks only makes its widget show "--". README.md ("Supported
+devices") lists the watches each device ID covers; keep it in step with
+the manifest. Only the Venu 3 is tested on a real watch. All 16 build
+without warnings; fēnix 8, Forerunner 965, epix Pro, Approach S72 and
+Venu 4 were loaded in the simulator (2026-12-08): no errors, about 32 kB.
+`./wf` builds `bin/FourCorners.prg` for one device at a time (`./wf release
+fr965`); the store's `.iq` bundle would hold them all. Building for a
+device whose files aren't installed still works; the manifest's other
+products don't get in the way of a build with only `venu3` installed.
+
+- Launcher icon: devices want 70, 65 or 60 px (`launcherIcon` in
+  `compiler.json`); other sizes give a warning. `resources/drawables/`
+  renders the SVG at 65 (`scaleX="65" scaleY="65"`: plain numbers are
+  pixels; `px` is an error), and `resources-<device>/drawables/` replaces it
+  for the exceptions (`venu3`, `approachs7047mm`: 70; `descentmk351mm`,
+  `epix2pro51mm`: 60), pointing at the same SVG. Without `width`/`height`
+  in the SVG the compiler takes the viewBox size (24), so they stay. A new
+  device needs a folder only if it wants another size.
 
 ## Simulator
 

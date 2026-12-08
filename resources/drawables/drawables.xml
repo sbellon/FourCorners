@@ -1,3 +1,5 @@
 <drawables>
-    <bitmap id="LauncherIcon" filename="launcher_icon.svg"/>
+    <!-- The launcher icon size the device wants (in its compiler.json): 65 px
+         here, other sizes in resources-<device>/drawables/drawables.xml. -->
+    <bitmap id="LauncherIcon" filename="launcher_icon.svg" scaleX="65" scaleY="65"/>
 </drawables>

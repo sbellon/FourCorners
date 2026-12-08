@@ -1,6 +1,7 @@
 # Four Corners
 
-A minimal digital Connect IQ watch face for the Garmin Venu 3 (454×454 AMOLED):
+A minimal digital Connect IQ watch face for Garmin watches with a 454×454
+AMOLED screen (see [Supported devices](#supported-devices)):
 time (following the watch's 12/24-hour setting), status icons (phone not
 connected, do not disturb) and four widgets around the time. In the face's
 settings menu on the watch you pick which widget each corner shows (or none):
@@ -12,6 +13,34 @@ low-power (always-on) mode it shows only a dimmed time.
 ![Four Corners in the simulator: monochrome icons; weather, notifications,
 Body Battery and stress; Pulse Ox, respiration, heart rate and altitude;
 12-hour time with regular hours](docs/screenshots.png)
+
+## Supported devices
+
+Every watch with a round 454×454 AMOLED screen and Connect IQ 5.1 or newer;
+all of them have a touchscreen, so the long press works everywhere. The
+build for each is a separate `.prg` (`./wf release <device>`):
+
+| Device ID         | Watches                                                      |
+|-------------------|--------------------------------------------------------------|
+| `venu3`           | Venu 3                                                       |
+| `venu445mm`       | Venu 4 45mm, D2 Air X15                                      |
+| `fr57047mm`       | Forerunner 570 47mm                                          |
+| `fr965`           | Forerunner 965                                               |
+| `fr970`           | Forerunner 970                                               |
+| `epix2pro51mm`    | epix Pro (Gen 2) 51mm, D2 Mach 1 Pro, tactix 7 AMOLED Edition |
+| `fenix847mm`      | fēnix 8 47mm / 51mm, tactix 8 47mm / 51mm, quatix 8 47mm / 51mm |
+| `fenix8pro47mm`   | fēnix 8 Pro 47mm / 51mm / MicroLED, quatix 8 Pro 47mm / 51mm |
+| `fenix947mm`      | fēnix 9 47mm / 51mm                                          |
+| `fenix9pro47mm`   | fēnix 9 Pro 47mm                                             |
+| `marq3`           | MARQ (Gen 3) Athlete, Adventurer, Aviator, Commander, Golfer, Diver |
+| `d2mach2`         | D2 Mach 2                                                    |
+| `d2mach2pro`      | D2 Mach 2 Pro                                                |
+| `descentmk351mm`  | Descent Mk3i 51mm                                            |
+| `approachs7047mm` | Approach S70 47mm                                            |
+| `approachs7247mm` | Approach S72 47mm                                            |
+
+Only the Venu 3 has been tried on a real watch; the others build and run in
+the simulator. A widget whose value a watch doesn't offer shows "--".
 
 ## Getting started
 
@@ -38,8 +67,9 @@ tested on Linux only.
    unpack it and start `bin/sdkmanager`. Accept the licence and sign in.
 3. In its **SDK** tab, download the current SDK (tested: 9.3.0) and make it
    the active one. `./wf` uses whichever SDK is active.
-4. In its **Devices** tab, download **Venu 3**. Other devices are only
-   needed to try the face on them in the simulator (`./wf run fr965`).
+4. In its **Devices** tab, download your watch (see
+   [Supported devices](#supported-devices); `./wf` uses `venu3` unless you
+   name another, e.g. `./wf run fr965`).
 
 The SDK Manager keeps everything in `~/.Garmin/ConnectIQ/`.
 
@@ -143,8 +173,9 @@ conditions to the closest icon by day and by night, and to its color.
 
 ## Install on the watch
 
-Build it with `./wf release` (without debug information, half the size). The
-result is `bin/FourCorners.prg`. Ways to get it onto the watch:
+Build it with `./wf release <device>` (without debug information, half the
+size; the device ID from [Supported devices](#supported-devices), `venu3` if
+left out). The result is `bin/FourCorners.prg`. Ways to get it onto the watch:
 
 - [Gadgetbridge](https://gadgetbridge.org/) (Android, free, from
   [F-Droid](https://f-droid.org/packages/nodomain.freeyourgadget.gadgetbridge/)):
